@@ -1,5 +1,5 @@
 name: XTube Play CI
-run-name: XTube Play v1.0.0 - Build #1 - Temel Oynatici
+run-name: XTube Play v1.0.1 - Build #2 - Firebase Duzeltme
 on:
   push:
     branches: [feat/build001-temel-oynatici]
@@ -24,7 +24,7 @@ jobs:
           ./gradlew --no-daemon assembleStbetaRelease
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.0.0-build001-temel-oynatici-unsigned
+          name: XTubePlay-v1.0.1-build002-firebase-duzeltme-unsigned
           path: smarttubetv/build/outputs/apk/stbeta/release/*.apk
           if-no-files-found: error
 
