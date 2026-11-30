@@ -139,6 +139,9 @@ public class PlayerUIController extends BasePlayerController {
                 || handleUpSkip(keyCode);
 
         if (isHandled) {
+            if (getPlayer() != null && getPlayer().isOverlayShown()) {
+                enableUiAutoHideTimeout();
+            }
             return true; // don't show UI
         }
 
@@ -701,7 +704,7 @@ public class PlayerUIController extends BasePlayerController {
             }
 
             // Back key cooling
-            if (System.currentTimeMillis() - mOverlayHideTimeMs < 1_000) {
+            if (System.currentTimeMillis() - mOverlayHideTimeMs < 250) {
                 return true;
             }
         }
