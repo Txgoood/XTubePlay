@@ -304,7 +304,7 @@ public class MultiVideoGridFragment extends MultiGridFragment implements VideoSe
         selectItem(mSelectedItem1);
 
         // Item not found? Lookup in next group.
-        if (mSelectedItemIndex1 != -1) {
+        if ((mSelectedItemIndex1 != -1 || mSelectedItem1 != null) && mGridAdapter1 != null && mGridAdapter1.size() > 0) {
             if (mMainPresenter.hasPendingActions()) {
                 TickleManager.instance().runTask(mRestore1Task, 500);
             } else {

@@ -51,7 +51,7 @@ public abstract class LeanbackActivity extends MotherActivity {
         Log.d(TAG, event);
 
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);
-        return super.dispatchKeyEvent(newEvent);
+        return newEvent == null || super.dispatchKeyEvent(newEvent);
     }
 
     public UriBackgroundManager getBackgroundManager() {

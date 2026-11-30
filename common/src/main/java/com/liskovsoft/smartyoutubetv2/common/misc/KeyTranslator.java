@@ -25,7 +25,7 @@ public abstract class KeyTranslator {
 
         Runnable action = mActionMapping.get(event.getKeyCode());
         if (action != null && checkEvent(event)) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 action.run();
             }
             handled = true;
@@ -46,7 +46,7 @@ public abstract class KeyTranslator {
     public final KeyEvent translate(KeyEvent event) {
         Runnable action = mActionMapping.get(event.getKeyCode());
         if (action != null && checkEvent(event)) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 action.run();
             }
             return null; // handled
