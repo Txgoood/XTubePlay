@@ -60,6 +60,8 @@ public class GlobalKeyTranslator extends KeyTranslator {
         Map<Integer, Runnable> actionMapping = getActionMapping();
 
         actionMapping.put(KeyEvent.KEYCODE_AT, searchAction);
+        actionMapping.put(KeyEvent.KEYCODE_SEARCH, () -> getSearchPresenter().startVoice());
+        actionMapping.put(KeyEvent.KEYCODE_VOICE_ASSIST, () -> getSearchPresenter().startVoice());
 
         if (getGeneralData().getChannelUpDownAction() == GeneralData.ACTION_SEARCH) {
             actionMapping.put(KeyEvent.KEYCODE_CHANNEL_UP, searchAction);

@@ -633,6 +633,7 @@ public class SearchBar extends RelativeLayout {
         recognizerIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         recognizerIntent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        recognizerIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag());
 
         mSpeechRecognizer.setRecognitionListener(new RecognitionListener() {
             @Override
@@ -709,7 +710,7 @@ public class SearchBar extends RelativeLayout {
                 if (DEBUG) Log.v(TAG, "onResults");
                 final ArrayList<String> matches =
                         bundle.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (matches != null) {
+                if (matches != null && !matches.isEmpty() && matches.get(0) != null && !matches.get(0).trim().isEmpty()) {
                     if (DEBUG) Log.v(TAG, "Got results" + matches);
 
                     mSearchQuery = matches.get(0);
