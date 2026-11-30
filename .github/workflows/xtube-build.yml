@@ -1,5 +1,5 @@
 name: XTube Play CI
-run-name: XTube Play v1.0.1 - Build #2 - Firebase Duzeltme
+run-name: 'XTube Play v1.0.2 - Build #3 - Kalici Imza'
 on:
   push:
     branches: [feat/build001-temel-oynatici]
@@ -18,13 +18,39 @@ jobs:
         with:
           java-version: '17'
           distribution: temurin
-      - name: Build unsigned verification APK
+      - name: Build release APK
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleStbetaRelease
+      - name: Sign and verify universal APK
+        env:
+          XTUBE_KEY: ${{ secrets.XTUBE_SIGNING_KEY }}
+          XTUBE_PASSWORD: ${{ secrets.XTUBE_SIGNING_PASSWORD }}
+          XTUBE_ALIAS: ${{ secrets.XTUBE_SIGNING_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$XTUBE_KEY" && test -n "$XTUBE_PASSWORD" && test -n "$XTUBE_ALIAS"
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          printf '%s' "$XTUBE_KEY" | base64 --decode > "$work/signing.p12"
+          unset XTUBE_KEY
+          sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -x "$sdk"
+          tools="$(dirname "$sdk")"
+          mkdir -p dist
+          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.0.2-build003-kalici-imza_universal.apk"
+          test -f "$src"
+          "$tools/zipalign" -p -f 4 "$src" "$work/aligned.apk"
+          out="dist/XTubePlay-v1.0.2-build003-kalici-imza-universal.apk"
+          "$sdk" sign --ks "$work/signing.p12" --ks-type PKCS12 --ks-key-alias "$XTUBE_ALIAS" --ks-pass env:XTUBE_PASSWORD --key-pass env:XTUBE_PASSWORD --out "$out" "$work/aligned.apk"
+          "$sdk" verify --verbose --print-certs "$out"
+          "$tools/zipalign" -c -p 4 "$out"
+          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='3' versionName='1.0.2'"
+          sha256sum "$out" > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.0.1-build002-firebase-duzeltme-unsigned
-          path: smarttubetv/build/outputs/apk/stbeta/release/*.apk
+          name: XTubePlay-v1.0.2-build003-kalici-imza
+          path: dist/
           if-no-files-found: error
 
