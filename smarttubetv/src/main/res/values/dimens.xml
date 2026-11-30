@@ -33,7 +33,7 @@
     <!-- Card view default size -->
     <!--
     <dimen name="lb_basic_card_title_text_size">14sp</dimen>
-    <dimen name="lb_basic_card_content_text_size">12sp</dimen>
+    <dimen name="lb_basic_card_content_text_size">14sp</dimen>
     -->
 
     <!-- Search items left margin (except first one). Original value: 70dp -->
@@ -48,7 +48,7 @@
 
     <!-- Decrease Browse fragment content top padding. -->
     <!-- Old value: 167dp -->
-    <dimen name="lb_browse_rows_margin_top">130dp</dimen>
+    <dimen name="lb_browse_rows_margin_top">110dp</dimen>
 
     <!-- Increase this value to hide left strip from Browse fragment (when headers collapsed) -->
     <!-- Old value: 238dp -->
@@ -95,8 +95,8 @@
     -->
     <!--<dimen name="lb_browse_item_horizontal_spacing">15dp</dimen>-->
     <!--<dimen name="lb_browse_item_vertical_spacing">15dp</dimen>-->
-    <dimen name="grid_item_horizontal_spacing">15dp</dimen>
-    <dimen name="grid_item_vertical_spacing">15dp</dimen>
+    <dimen name="grid_item_horizontal_spacing">18dp</dimen>
+    <dimen name="grid_item_vertical_spacing">18dp</dimen>
     <dimen name="grid_horizontal_margin">25dp</dimen>
 
     <!-- Browse headers spacing. Origin: 21dp -->
@@ -110,7 +110,7 @@
     <dimen name="lb_basic_card_info_padding">6dp</dimen>
     <dimen name="lb_basic_card_info_text_margin">2dp</dimen>
     <dimen name="lb_basic_card_title_text_size">16sp</dimen>
-    <dimen name="lb_basic_card_content_text_size">12sp</dimen>
+    <dimen name="lb_basic_card_content_text_size">14sp</dimen>
     <dimen name="lb_basic_card_info_badge_size">16dp</dimen>
 
     <!-- Elements below aren't used in the app -->
