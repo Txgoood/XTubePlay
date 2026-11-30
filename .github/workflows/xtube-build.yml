@@ -1,0 +1,30 @@
+name: XTube Play CI
+run-name: XTube Play v1.0.0 - Build #1 - Temel Oynatici
+on:
+  push:
+    branches: [feat/build001-temel-oynatici]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Build unsigned verification APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleStbetaRelease
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: XTubePlay-v1.0.0-build001-temel-oynatici-unsigned
+          path: smarttubetv/build/outputs/apk/stbeta/release/*.apk
+          if-no-files-found: error
+
