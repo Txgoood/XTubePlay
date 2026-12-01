@@ -92,10 +92,10 @@ public final class SeekBar extends View {
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        mBackgroundPaint.setColor(Color.GRAY);
-        mSecondProgressPaint.setColor(Color.LTGRAY);
-        mProgressPaint.setColor(Color.RED);
-        mKnobPaint.setColor(Color.WHITE);
+        mBackgroundPaint.setColor(0xFF505050);
+        mSecondProgressPaint.setColor(0xFF909090);
+        mProgressPaint.setColor(0xFFFF0033);
+        mKnobPaint.setColor(0xFFFF0033);
         mBarHeight = context.getResources().getDimensionPixelSize(
                 R.dimen.lb_playback_transport_progressbar_bar_height);
         mActiveBarHeight = context.getResources().getDimensionPixelSize(
@@ -156,7 +156,9 @@ public final class SeekBar extends View {
             canvas.drawRoundRect(rectangle.rect, radius, radius, rectangle.paint);
         }
 
-        canvas.drawCircle(mKnobx, getHeight() / 2, radius, mKnobPaint);
+        if (isFocused()) {
+            canvas.drawCircle(mKnobx, getHeight() / 2, radius, mKnobPaint);
+        }
     }
 
     /**
@@ -246,12 +248,12 @@ public final class SeekBar extends View {
                 width - mBarHeight / 2, height - verticalPadding);
 
         final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        final int progressWidth = width - radius * 2;
-        final float progressPixels = mProgress / (float) mMax * progressWidth;
+        final int progressWidth = Math.max(0, width - radius * 2);
+        final float progressPixels = mMax > 0 ? mProgress / (float) mMax * progressWidth : 0f;
         mProgressRect.set(mBarHeight / 2, verticalPadding, mBarHeight / 2 + progressPixels,
                 height - verticalPadding);
 
-        final float secondProgressPixels = mSecondProgress / (float) mMax * progressWidth;
+        final float secondProgressPixels = mMax > 0 ? mSecondProgress / (float) mMax * progressWidth : 0f;
         mSecondProgressRect.set(mProgressRect.right, verticalPadding,
                 mBarHeight / 2 + secondProgressPixels, height - verticalPadding);
 
@@ -291,9 +293,9 @@ public final class SeekBar extends View {
     }
 
     private void calculateSegments(List<SeekBarSegment> segments) {
+        mSeekBarRectangles.clear();
         if (segments == null) {
-            mSeekBarRectangles.clear();
-            //invalidate();
+            invalidate();
             return;
         }
 
@@ -330,7 +332,7 @@ public final class SeekBar extends View {
             mSeekBarRectangles.add(rect);
         }
 
-        //invalidate();
+        invalidate();
     }
 
     // Touch interceptor
