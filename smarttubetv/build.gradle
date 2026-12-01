@@ -57,8 +57,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 14
-        versionName "1.1.1"
+        versionCode 15
+        versionName "1.1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
@@ -130,7 +130,7 @@ android {
             def arch = output.getFilter(com.android.build.OutputFile.ABI)
             arch = arch != null ? arch : "universal"
 
-            def newApkName = sprintf("%s-v%s-build%03d-profil-kilidi_%s.apk", [project, version, 14, arch])
+            def newApkName = sprintf("%s-v%s-build%03d-cocuk-guvenligi_%s.apk", [project, version, 15, arch])
 
             // gradle 4.6 migration
             output.outputFileName = new File(newApkName)
