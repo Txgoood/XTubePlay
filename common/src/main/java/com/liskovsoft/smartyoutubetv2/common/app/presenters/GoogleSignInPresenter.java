@@ -60,11 +60,15 @@ public class GoogleSignInPresenter extends SignInPresenter {
     private void updateUserCode() {
         mSignInAction = mSignInService.signInObserve()
                 .subscribe(
-                        code -> getView().showCode(code.getSignInCode(), code.getSignInUrl()),
+                        code -> {
+                            if (getView() != null && code != null) {
+                                getView().showCode(code.getSignInCode(), code.getSignInUrl());
+                            }
+                        },
                         error -> {
-                            Log.e(TAG, "Sign in error: %s", error.getMessage());
+                            Log.e(TAG, "Sign in error: %s", error.getClass().getSimpleName());
                             if (getView() != null) {
-                                getView().showCode(error.getMessage(), "");
+                                getView().showCode(getContext().getString(com.liskovsoft.smartyoutubetv2.common.R.string.dialog_add_account), "");
                             }
                         },
                         () -> {
