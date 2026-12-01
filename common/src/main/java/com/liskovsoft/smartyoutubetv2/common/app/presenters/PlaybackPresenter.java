@@ -110,6 +110,12 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
     }
 
     public void openVideo(Video video) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData.instance(getContext()).isPasswordAccepted()) {
+            return;
+        }
+        if (video != null && com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData.instance(getContext()).containsChannel(video.channelId, video.getAuthor())) {
+            return;
+        }
         if (video == null) {
             return;
         }
