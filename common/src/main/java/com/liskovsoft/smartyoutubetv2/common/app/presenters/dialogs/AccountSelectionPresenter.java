@@ -57,9 +57,11 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             return;
         }
 
+        List<Account> currentAccounts = mSignInService.getAccounts();
+        List<Account> accounts = currentAccounts == null ? new ArrayList<>() : new ArrayList<>(currentAccounts);
         GlideIconFetcher.fetchDrawables(getContext(),
-                Helpers.map(mSignInService.getAccounts(), Account::getAvatarImageUrl),
-                icons -> createAndShowDialog(mSignInService.getAccounts(), icons, force));
+                Helpers.map(accounts, Account::getAvatarImageUrl),
+                icons -> createAndShowDialog(accounts, icons, force));
     }
 
     public void nextAccountOrDialog() {
@@ -89,14 +91,14 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 getContext().getString(R.string.dialog_account_none), optionItem -> {
                     selectAccount(null);
                     settingsPresenter.closeDialog();
-                }, true
+                }, mSignInService.getSelectedAccount() == null
         ));
 
         int index = -1;
 
         for (Account account : accounts) {
             index++;
-            CharSequence icon = Utils.icon(accounts.size() == icons.size() ? icons.get(index) : null);
+            CharSequence icon = Utils.icon(icons != null && index < icons.size() ? icons.get(index) : null);
             optionItems.add(UiOptionItem.from(
                     TextUtils.concat(icon, " ", formatAccount(account)), option -> {
                         selectAccount(account);
