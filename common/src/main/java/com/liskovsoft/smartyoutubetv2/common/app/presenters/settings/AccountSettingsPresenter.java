@@ -53,6 +53,10 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
     }
 
     public void show() {
+        if (!AccountsData.instance(getContext()).isPasswordAccepted()) {
+            showCheckPasswordDialog();
+            return;
+        }
         mMediaServiceManager.loadAccounts(this::fetchImagesAndShowDialog);
     }
 
@@ -201,6 +205,10 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                 getContext().getString(R.string.enter_account_password),
                 null,
                 newValue -> {
+                    if (newValue == null || !newValue.matches("[0-9]{4,8}")) {
+                        MessageHelpers.showMessage(getContext(), "PIN: 4-8 digits");
+                        return false;
+                    }
                     AccountsData.instance(getContext()).setAccountPassword(newValue);
                     BrowsePresenter.instance(getContext()).updateSections();
                     //onSuccess.run();
@@ -221,7 +229,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                 getContext().getString(R.string.enter_account_password),
                 null,
                 newValue -> {
-                    if (Utils.passwordMatch(password, newValue)) {
+                    if (password.equals(newValue)) {
                         AccountsData.instance(getContext()).setAccountPassword(null);
                         BrowsePresenter.instance(getContext()).updateSections();
                         //onSuccess.run();
@@ -243,7 +251,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                 getContext().getString(R.string.enter_account_password),
                 null,
                 newValue -> {
-                    if (Utils.passwordMatch(password, newValue)) {
+                    if (password.equals(newValue)) {
                         AccountsData.instance(getContext()).setPasswordAccepted(true);
                         BrowsePresenter.instance(getContext()).updateSections();
                         //onSuccess.run();
