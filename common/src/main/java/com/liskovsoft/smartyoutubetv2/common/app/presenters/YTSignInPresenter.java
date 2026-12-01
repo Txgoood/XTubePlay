@@ -44,6 +44,7 @@ public class YTSignInPresenter extends SignInPresenter {
 
     @Override
     public void onViewDestroyed() {
+        RxHelper.disposeActions(mSignInAction);
         super.onViewDestroyed();
         unhold();
     }
@@ -65,12 +66,15 @@ public class YTSignInPresenter extends SignInPresenter {
     private void updateUserCode() {
         mSignInAction = mService.getSignInService().signInObserve()
                 .subscribe(
-                        userCode ->
-                                getView().showCode(userCode, SIGN_IN_URL, QR_SIGN_IN_URL + userCode.replace(" ", "-")),
+                        userCode -> {
+                            if (getView() != null && userCode != null && !userCode.trim().isEmpty()) {
+                                getView().showCode(userCode, SIGN_IN_URL, QR_SIGN_IN_URL + userCode.replace(" ", "-"));
+                            }
+                        },
                         error -> {
-                            Log.e(TAG, "Sign in error: %s", error.getMessage());
+                            Log.e(TAG, "Sign in error: %s", error.getClass().getSimpleName());
                             if (getView() != null) {
-                                getView().showCode(error.getMessage(), "");
+                                getView().showCode(getContext().getString(com.liskovsoft.smartyoutubetv2.common.R.string.dialog_add_account), "");
                             }
                         },
                         () -> {
