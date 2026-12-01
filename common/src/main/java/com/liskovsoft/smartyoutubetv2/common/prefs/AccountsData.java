@@ -72,7 +72,12 @@ public class AccountsData implements AccountChangeListener {
     }
 
     public void setAccountPassword(String password) {
-        mPasswords.put(getAccountName(), new PasswordItem(getAccountName(), password));
+        String key = getAccountName();
+        if (key == null) {
+            return;
+        }
+        mPasswords.put(key, new PasswordItem(key, password));
+        mIsPasswordAccepted = false;
 
         persistState();
     }
@@ -121,7 +126,21 @@ public class AccountsData implements AccountChangeListener {
 
     private String getAccountName() {
         Account account = MediaServiceManager.instance().getSelectedAccount();
-        return account != null ? account.getName() : null;
+        if (account == null) {
+            return null;
+        }
+        String email = account.getEmail();
+        String legacy = account.getName();
+        if (email == null || email.trim().isEmpty()) {
+            return legacy;
+        }
+        String key = "email:" + email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!mPasswords.containsKey(key) && legacy != null && mPasswords.containsKey(legacy)) {
+            PasswordItem old = mPasswords.get(legacy);
+            mPasswords.put(key, new PasswordItem(key, old.password));
+            persistState();
+        }
+        return key;
     }
 
     @Override
