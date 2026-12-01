@@ -28,8 +28,8 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
 
     public void show() {
         String mainTitle = String.format("%s %s",
-                getContext().getString(R.string.app_name) + " MOD",
-                AppInfoHelpers.getAppVersionName(getContext()));
+                getContext().getString(R.string.app_name),
+                AppInfoHelpers.getAppVersionName(getContext()) + " - Build #" + getBuildNumber());
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
@@ -37,9 +37,17 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
 
         appendUpdateCheckButton(settingsPresenter);
 
-        appendInstallBridge(settingsPresenter);
+        if (!"com.xtubeplay.tv".equals(getContext().getPackageName())) appendInstallBridge(settingsPresenter);
 
         settingsPresenter.showDialog(mainTitle);
+    }
+
+    private int getBuildNumber() {
+        try {
+            return getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {
