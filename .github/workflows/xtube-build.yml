@@ -1,5 +1,5 @@
 name: XTube Play CI
-run-name: 'XTube Play v1.2.0 - Build #16 - Guncelleme'
+run-name: 'XTube Play v1.3.0 - Build #17 - Stabilite'
 on:
   push:
     branches: [feat/build001-temel-oynatici]
@@ -22,7 +22,16 @@ jobs:
       - name: Build release APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleStbetaRelease
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon assembleStbetaRelease 2>&1 | tee build.log; then
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests|Read timed out|Connection reset' build.log || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 30))
+          done
       - name: Sign and verify universal APK
         env:
           XTUBE_KEY: ${{ secrets.XTUBE_SIGNING_KEY }}
@@ -40,18 +49,18 @@ jobs:
           test -x "$sdk"
           tools="$(dirname "$sdk")"
           mkdir -p dist
-          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.2.0-build016-guncelleme_universal.apk"
+          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.3.0-build017-stabilite_universal.apk"
           test -f "$src"
           "$tools/zipalign" -p -f 4 "$src" "$work/aligned.apk"
-          out="dist/XTubePlay-v1.2.0-build016-guncelleme-universal.apk"
+          out="dist/XTubePlay-v1.3.0-build017-stabilite-universal.apk"
           "$sdk" sign --ks "$work/signing.p12" --ks-type PKCS12 --ks-key-alias "$XTUBE_ALIAS" --ks-pass env:XTUBE_PASSWORD --key-pass env:XTUBE_PASSWORD --out "$out" "$work/aligned.apk"
           "$sdk" verify --verbose --print-certs "$out"
           "$tools/zipalign" -c -p 4 "$out"
-          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='16' versionName='1.2.0'"
+          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='17' versionName='1.3.0'"
           sha256sum "$out" > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.2.0-build016-guncelleme
+          name: XTubePlay-v1.3.0-build017-stabilite
           path: dist/
           if-no-files-found: error
 
@@ -60,4 +69,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.2.0-build016 dist/* --target "$GITHUB_SHA" --title "XTube Play v1.2.0 - Build #16" --notes "XTube Play release checking and version display." --latest
+          gh release create v1.3.0-build017 dist/* --target "$GITHUB_SHA" --title "XTube Play v1.3.0 - Build #17" --notes "Update checker entry point fix and build stability." --latest
