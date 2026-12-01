@@ -49,6 +49,14 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     public void start(boolean forceCheck) {
+        // XTube Play uses its own signed releases, not upstream APKs.
+        if ("com.xtubeplay.tv".equals(getContext().getPackageName())) {
+            if (forceCheck) {
+                MessageHelpers.showMessage(getContext(), "XTube Play: GitHub releases");
+            }
+            onFinish();
+            return;
+        }
         mIsForceCheck = forceCheck;
 
         if (forceCheck) {
