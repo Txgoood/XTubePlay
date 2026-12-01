@@ -136,7 +136,7 @@ public class PlayerUIController extends BasePlayerController {
         boolean isHandled = handleBackKey(keyCode) || handleMenuKey(keyCode)
                 || handleConfirmKey(keyCode) || handleStopKey(keyCode) || handleNumKeys(keyCode)
                 || handlePlayPauseKey(keyCode) || handleLeftRightSkip(keyCode) || handleUpDownSkip(keyCode)
-                || handleUpSkip(keyCode);
+                || handleUpSkip(keyCode) || handleQuickTvNavigation(keyCode);
 
         if (isHandled) {
             if (getPlayer() != null && getPlayer().isOverlayShown()) {
@@ -829,6 +829,37 @@ public class PlayerUIController extends BasePlayerController {
         }
 
         return false;
+    }
+
+    private boolean handleQuickTvNavigation(int keyCode) {
+        if (getPlayer() == null || getVideo() == null || !mEngineReady ||
+                getPlayer().isOverlayShown() || getPlayer().isSuggestionsShown() ||
+                getAppDialogPresenter().isDialogShown() || getVideo().belongsToShortsGroup() ||
+                getVideo().isUpcoming || getVideo().isUnplayable) {
+            return false;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            getPlayer().showOverlay(true);
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !getPlayer().isSuggestionsEmpty()) {
+            getPlayer().showSuggestions(true);
+            return true;
+        }
+        if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            return false;
+        }
+        long duration = getPlayer().getDurationMs();
+        if (duration <= 0 || getVideo().isLive) {
+            return false;
+        }
+        long step = getPlayerData().getSeekIncrementMs();
+        long target = Math.max(0L, Math.min(duration, getPlayer().getPositionMs() +
+                (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? step : -step)));
+        getPlayer().setPositionMs(target);
+        getController(VideoStateController.class).onSeekPositionChanged(target);
+        MessageHelpers.showMessage(getContext(), ServiceHelper.millisToTimeText(target));
+        return true;
     }
 
     private boolean handleUpSkip(int keyCode) {
