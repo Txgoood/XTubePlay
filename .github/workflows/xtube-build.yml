@@ -1,5 +1,5 @@
 name: XTube Play CI
-run-name: 'XTube Play v1.1.0 - Build #13 - Aile Profil'
+run-name: 'XTube Play v1.1.1 - Build #14 - Profil Kilidi'
 on:
   push:
     branches: [feat/build001-temel-oynatici]
@@ -39,18 +39,18 @@ jobs:
           test -x "$sdk"
           tools="$(dirname "$sdk")"
           mkdir -p dist
-          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.1.0-build013-aile-profil_universal.apk"
+          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.1.1-build014-profil-kilidi_universal.apk"
           test -f "$src"
           "$tools/zipalign" -p -f 4 "$src" "$work/aligned.apk"
-          out="dist/XTubePlay-v1.1.0-build013-aile-profil-universal.apk"
+          out="dist/XTubePlay-v1.1.1-build014-profil-kilidi-universal.apk"
           "$sdk" sign --ks "$work/signing.p12" --ks-type PKCS12 --ks-key-alias "$XTUBE_ALIAS" --ks-pass env:XTUBE_PASSWORD --key-pass env:XTUBE_PASSWORD --out "$out" "$work/aligned.apk"
           "$sdk" verify --verbose --print-certs "$out"
           "$tools/zipalign" -c -p 4 "$out"
-          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='13' versionName='1.1.0'"
+          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='14' versionName='1.1.1'"
           sha256sum "$out" > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.1.0-build013-aile-profil
+          name: XTubePlay-v1.1.1-build014-profil-kilidi
           path: dist/
           if-no-files-found: error
 
