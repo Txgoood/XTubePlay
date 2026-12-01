@@ -1,5 +1,5 @@
 name: XTube Play CI
-run-name: 'XTube Play v1.0.10 - Build #11 - Hizli Kumanda'
+run-name: 'XTube Play v1.0.11 - Build #12 - Hesap Yonetimi'
 on:
   push:
     branches: [feat/build001-temel-oynatici]
@@ -39,18 +39,18 @@ jobs:
           test -x "$sdk"
           tools="$(dirname "$sdk")"
           mkdir -p dist
-          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.0.10-build011-hizli-kumanda_universal.apk"
+          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.0.11-build012-hesap-yonetimi_universal.apk"
           test -f "$src"
           "$tools/zipalign" -p -f 4 "$src" "$work/aligned.apk"
-          out="dist/XTubePlay-v1.0.10-build011-hizli-kumanda-universal.apk"
+          out="dist/XTubePlay-v1.0.11-build012-hesap-yonetimi-universal.apk"
           "$sdk" sign --ks "$work/signing.p12" --ks-type PKCS12 --ks-key-alias "$XTUBE_ALIAS" --ks-pass env:XTUBE_PASSWORD --key-pass env:XTUBE_PASSWORD --out "$out" "$work/aligned.apk"
           "$sdk" verify --verbose --print-certs "$out"
           "$tools/zipalign" -c -p 4 "$out"
-          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='11' versionName='1.0.10'"
+          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='12' versionName='1.0.11'"
           sha256sum "$out" > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.0.10-build011-hizli-kumanda
+          name: XTubePlay-v1.0.11-build012-hesap-yonetimi
           path: dist/
           if-no-files-found: error
 
