@@ -1,11 +1,11 @@
 name: XTube Play CI
-run-name: 'XTube Play v1.1.2 - Build #15 - Cocuk Guvenligi'
+run-name: 'XTube Play v1.2.0 - Build #16 - Guncelleme'
 on:
   push:
     branches: [feat/build001-temel-oynatici]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,6 +18,7 @@ jobs:
         with:
           java-version: '17'
           distribution: temurin
+          cache: gradle
       - name: Build release APK
         run: |
           chmod +x gradlew
@@ -39,18 +40,24 @@ jobs:
           test -x "$sdk"
           tools="$(dirname "$sdk")"
           mkdir -p dist
-          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.1.2-build015-cocuk-guvenligi_universal.apk"
+          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.2.0-build016-guncelleme_universal.apk"
           test -f "$src"
           "$tools/zipalign" -p -f 4 "$src" "$work/aligned.apk"
-          out="dist/XTubePlay-v1.1.2-build015-cocuk-guvenligi-universal.apk"
+          out="dist/XTubePlay-v1.2.0-build016-guncelleme-universal.apk"
           "$sdk" sign --ks "$work/signing.p12" --ks-type PKCS12 --ks-key-alias "$XTUBE_ALIAS" --ks-pass env:XTUBE_PASSWORD --key-pass env:XTUBE_PASSWORD --out "$out" "$work/aligned.apk"
           "$sdk" verify --verbose --print-certs "$out"
           "$tools/zipalign" -c -p 4 "$out"
-          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='15' versionName='1.1.2'"
+          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='16' versionName='1.2.0'"
           sha256sum "$out" > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.1.2-build015-cocuk-guvenligi
+          name: XTubePlay-v1.2.0-build016-guncelleme
           path: dist/
           if-no-files-found: error
 
+      - name: Publish signed APK release
+        if: github.ref == 'refs/heads/feat/build001-temel-oynatici'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.2.0-build016 dist/* --target "$GITHUB_SHA" --title "XTube Play v1.2.0 - Build #16" --notes "XTube Play release checking and version display." --latest
