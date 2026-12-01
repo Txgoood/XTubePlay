@@ -57,8 +57,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 10
-        versionName "1.0.9"
+        versionCode 11
+        versionName "1.0.10"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
@@ -130,7 +130,7 @@ android {
             def arch = output.getFilter(com.android.build.OutputFile.ABI)
             arch = arch != null ? arch : "universal"
 
-            def newApkName = sprintf("%s-v%s-build%03d-youtube-oynatici_%s.apk", [project, version, 10, arch])
+            def newApkName = sprintf("%s-v%s-build%03d-hizli-kumanda_%s.apk", [project, version, 11, arch])
 
             // gradle 4.6 migration
             output.outputFileName = new File(newApkName)
