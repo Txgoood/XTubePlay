@@ -61,7 +61,7 @@ public class BlockedChannelData implements ProfileChangeListener {
                 }
 
                 if (channelId != null && channel.channelId != null) {
-                    return Helpers.equals(channel, channel.channelId);
+                    return Helpers.equals(channelId, channel.channelId);
                 }
             }
 
@@ -131,7 +131,15 @@ public class BlockedChannelData implements ProfileChangeListener {
             return false;
         }
 
-        return mChannels.contains(new Channel(channelId, channelName));
+        for (Channel channel : mChannels) {
+            if (channelId != null && channel.channelId != null && channelId.equals(channel.channelId)) {
+                return true;
+            }
+            if (channelName != null && channel.channelName != null && channelName.equalsIgnoreCase(channel.channelName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
