@@ -64,7 +64,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     public void onViewInitialized() {
         super.onViewInitialized();
 
-        if (!AccountsData.instance(getContext()).isPasswordAccepted()) {
+        if (!AccountsData.instance(getContext()).isPasswordAccepted() ||
+                com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(getContext()).isChildModeEnabled()) {
             getView().finishReally();
             return;
         }
