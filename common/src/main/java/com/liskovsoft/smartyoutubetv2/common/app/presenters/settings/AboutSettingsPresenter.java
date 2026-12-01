@@ -38,7 +38,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
     public void show() {
         String mainTitle = String.format("%s %s",
                 getContext().getString(R.string.app_name),
-                AppInfoHelpers.getAppVersionName(getContext()));
+                AppInfoHelpers.getAppVersionName(getContext()) + " - Build #" + getBuildNumber());
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
@@ -50,17 +50,28 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
 
         appendUpdateChangelogButton(settingsPresenter);
 
-        appendUpdateSource(settingsPresenter);
+        if (!"com.xtubeplay.tv".equals(getContext().getPackageName())) appendUpdateSource(settingsPresenter);
 
-        appendInstallBridge(settingsPresenter);
+        if (!"com.xtubeplay.tv".equals(getContext().getPackageName())) appendInstallBridge(settingsPresenter);
 
-        if (!Helpers.equalsAny(country, "RU", "UA")) {
+        if ("com.xtubeplay.tv".equals(getContext().getPackageName())) {
+            settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.releases),
+                    option -> Utils.openLink(getContext(), Utils.toQrCodeLink("https://github.com/Txgoood/XTubePlay/releases"))));
+        } else if (!Helpers.equalsAny(country, "RU", "UA")) {
             appendDonation(settingsPresenter);
             appendFeedback(settingsPresenter);
             appendLinks(settingsPresenter);
         }
 
         settingsPresenter.showDialog(mainTitle);
+    }
+
+    private int getBuildNumber() {
+        try {
+            return getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {
