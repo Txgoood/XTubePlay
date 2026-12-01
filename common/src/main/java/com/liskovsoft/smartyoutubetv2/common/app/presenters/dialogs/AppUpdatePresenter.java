@@ -67,6 +67,82 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         }
     }
 
+    private boolean mXTubeCheckRunning;
+
+    private void checkXTubeRelease(boolean forceCheck) {
+        if (mXTubeCheckRunning || (!forceCheck && !mUpdateChecker.isUpdateCheckEnabled())) {
+            return;
+        }
+        final Context context = getContext();
+        mXTubeCheckRunning = true;
+        new Thread(() -> {
+            String version = null;
+            int build = -1;
+            boolean failed = false;
+            java.net.HttpURLConnection connection = null;
+            try {
+                connection = (java.net.HttpURLConnection) new java.net.URL(
+                        "https://api.github.com/repos/Txgoood/XTubePlay/releases/latest").openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                connection.setRequestProperty("User-Agent", "XTubePlay");
+                if (connection.getResponseCode() != 200) {
+                    throw new java.io.IOException("Release unavailable");
+                }
+                java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
+                try (java.io.InputStream input = connection.getInputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        data.write(buffer, 0, count);
+                        if (data.size() > 1048576) throw new java.io.IOException("Release response too large");
+                    }
+                }
+                org.json.JSONObject release = new org.json.JSONObject(data.toString("UTF-8"));
+                String tag = release.getString("tag_name");
+                java.util.regex.Matcher match = java.util.regex.Pattern.compile("v([0-9]+\\.[0-9]+\\.[0-9]+)-build([0-9]+)").matcher(tag);
+                if (!match.matches()) throw new java.io.IOException("Unexpected release tag");
+                version = match.group(1);
+                build = Integer.parseInt(match.group(2));
+                org.json.JSONArray assets = release.getJSONArray("assets");
+                boolean hasApk = false;
+                for (int i = 0; i < assets.length(); i++) {
+                    String name = assets.getJSONObject(i).getString("name");
+                    if (name.startsWith("XTubePlay-") && name.endsWith("-universal.apk")) hasApk = true;
+                }
+                if (!hasApk) throw new java.io.IOException("No release APK");
+            } catch (Exception error) {
+                failed = true;
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final boolean error = failed;
+            final int latestBuild = build;
+            final String latestVersion = version;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                mXTubeCheckRunning = false;
+                if (!Utils.isAppInForegroundFixed() || getViewManager().isPlayerInForeground()) return;
+                int installedBuild;
+                try {
+                    installedBuild = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
+                } catch (Exception e) {
+                    return;
+                }
+                if (error) {
+                    if (forceCheck) MessageHelpers.showMessage(context, R.string.update_error);
+                } else if (latestBuild > installedBuild) {
+                    AppDialogPresenter dialog = AppDialogPresenter.instance(getContext());
+                    dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.releases),
+                            option -> Utils.openLink(context, Utils.toQrCodeLink("https://github.com/Txgoood/XTubePlay/releases/latest"))));
+                    dialog.showDialog("XTube Play v" + latestVersion + " - Build #" + latestBuild);
+                } else if (forceCheck) {
+                    MessageHelpers.showMessage(context, R.string.update_not_found);
+                }
+            });
+        }, "xtube-release-check").start();
+    }
+
     @Override
     public void onUpdateFound(String versionName, List<String> changelog, String apkPath) {
         if (mIsForceCheck) {
