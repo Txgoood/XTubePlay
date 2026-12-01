@@ -17,6 +17,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.GlideIconFetcher;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -73,13 +74,28 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     }
 
     private void createAndShowDialog(List<Account> accounts, List<Drawable> icons, boolean force) {
-        if (accounts.size() <= 1 && !force) {
+        if (accounts.isEmpty() && !force) {
             return;
         }
 
         AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(getContext());
 
         appendAccountSelection(accounts, icons, dialogPresenter);
+        dialogPresenter.appendSingleButton(UiOptionItem.from(
+                getContext().getString(R.string.dialog_add_account), option -> {
+                    dialogPresenter.closeDialog();
+                    com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(getContext()).start();
+                }));
+        dialogPresenter.appendSingleSwitch(UiOptionItem.from(
+                getContext().getString(R.string.select_account_on_boot),
+                option -> AccountsData.instance(getContext()).selectAccountOnBoot(option.isSelected()),
+                AccountsData.instance(getContext()).isSelectAccountOnBootEnabled()));
+        dialogPresenter.appendSingleSwitch(UiOptionItem.from(
+                getContext().getString(R.string.multi_profiles),
+                option -> {
+                    AppPrefs.instance(getContext()).enableMultiProfiles(option.isSelected());
+                    com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.instance(getContext()).updateSections();
+                }, AppPrefs.instance(getContext()).isMultiProfilesEnabled()));
 
         dialogPresenter.showDialog(getContext().getString(R.string.settings_accounts), this::unhold);
     }
@@ -146,14 +162,6 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     }
 
     private String formatAccount(Account account) {
-        String format;
-
-        if (account.getEmail() != null) {
-            format = String.format("%s (%s)", account.getName(), account.getEmail());
-        } else {
-            format = account.getName();
-        }
-
-        return format;
+        return !TextUtils.isEmpty(account.getName()) ? account.getName() : account.getEmail();
     }
 }
