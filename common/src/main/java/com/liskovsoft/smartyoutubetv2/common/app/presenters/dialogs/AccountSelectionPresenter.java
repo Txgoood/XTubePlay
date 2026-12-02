@@ -106,6 +106,10 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         dialogPresenter.showDialog(getContext().getString(R.string.settings_accounts), this::unhold);
     }
 
+    private String profileLabel(Context context, String tr, String en) {
+        return "tr".equals(context.getResources().getConfiguration().locale.getLanguage()) ? tr : en;
+    }
+
     private int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
@@ -118,7 +122,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         root.setPadding(dp(activity, 24), dp(activity, 24), dp(activity, 24), dp(activity, 24));
         root.setBackgroundColor(0xff141414);
         android.widget.TextView heading = new android.widget.TextView(activity);
-        heading.setText(getContext().getString(R.string.dialog_account_list));
+        heading.setText(profileLabel(activity, "Kim izliyor?", "Who is watching?"));
         heading.setTextSize(26);
         heading.setTextColor(0xffffffff);
         heading.setGravity(android.view.Gravity.CENTER);
@@ -143,18 +147,18 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             card.setContentDescription(formatAccount(account));
             if (account.isSelected()) selected = card;
         }
-        android.view.View guest = addProfileCard(activity, row, getContext().getString(R.string.dialog_account_none), null,
+        android.view.View guest = addProfileCard(activity, row, profileLabel(activity, "Misafir", "Guest"), null,
                 mSignInService.getSelectedAccount() == null, () -> {
                     dialog.dismiss();
                     selectAccount(null);
                 });
         if (selected == null) selected = guest;
-        addProfileCard(activity, row, getContext().getString(R.string.dialog_add_account), null, false, () -> {
+        addProfileCard(activity, row, profileLabel(activity, "Hesap ekle", "Add account"), activity.getResources().getDrawable(android.R.drawable.ic_input_add), false, () -> {
             dialog.dismiss();
             com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(activity).start();
         });
         android.widget.Button manage = new android.widget.Button(activity);
-        manage.setText(R.string.settings_accounts);
+        manage.setText(profileLabel(activity, "Profilleri yönet", "Manage profiles"));
         manage.setOnClickListener(v -> {
             dialog.dismiss();
             AccountSettingsPresenter.instance(activity).show();
