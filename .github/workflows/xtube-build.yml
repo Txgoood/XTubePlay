@@ -1,5 +1,5 @@
 name: XTube Play CI
-run-name: 'XTube Play v1.3.1 - Build #18 - CI Guvenligi'
+run-name: 'XTube Play v1.3.2 - Build #20 - Kompakt Oynatici'
 on:
   push:
     branches: [feat/build001-temel-oynatici]
@@ -49,18 +49,18 @@ jobs:
           test -x "$sdk"
           tools="$(dirname "$sdk")"
           mkdir -p dist
-          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.3.1-build018-ci-guvenligi_universal.apk"
+          src="smarttubetv/build/outputs/apk/stbeta/release/XTubePlay-v1.3.2-build020-kompakt-oynatici_universal.apk"
           test -f "$src"
           "$tools/zipalign" -p -f 4 "$src" "$work/aligned.apk"
-          out="dist/XTubePlay-v1.3.1-build018-ci-guvenligi-universal.apk"
+          out="dist/XTubePlay-v1.3.2-build020-kompakt-oynatici-universal.apk"
           "$sdk" sign --ks "$work/signing.p12" --ks-type PKCS12 --ks-key-alias "$XTUBE_ALIAS" --ks-pass env:XTUBE_PASSWORD --key-pass env:XTUBE_PASSWORD --out "$out" "$work/aligned.apk"
           "$sdk" verify --verbose --print-certs "$out"
           "$tools/zipalign" -c -p 4 "$out"
-          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='18' versionName='1.3.1'"
+          "$tools/aapt" dump badging "$out" | grep "^package: name='com.xtubeplay.tv' versionCode='20' versionName='1.3.2'"
           sha256sum "$out" > dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: XTubePlay-v1.3.1-build018-ci-guvenligi
+          name: XTubePlay-v1.3.2-build020-kompakt-oynatici
           path: dist/
           if-no-files-found: error
 
@@ -70,9 +70,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="v1.3.1-build018"
+          tag="v1.3.2-build020"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; preserving published assets."
             exit 0
           fi
-          gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "XTube Play v1.3.1 - Build #18" --notes "Signed release integrity and repeatable CI." --latest
+          gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "XTube Play v1.3.2 - Build #20" --notes "Compact TV cards and playback panel." --latest
