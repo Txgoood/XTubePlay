@@ -78,7 +78,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     }
 
     private void createAndShowDialog(List<Account> accounts, List<Drawable> icons, boolean force) {
-        if (accounts.isEmpty() && !force) {
+        if (accounts.isEmpty() && !force && AppPrefs.instance(getContext()).getLocalProfiles().isEmpty()) {
             return;
         }
 
@@ -122,9 +122,11 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 .setNegativeButton(android.R.string.cancel, (d, w) -> instance(activity).show(true))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String value = input.getText().toString().trim();
-                    if (id == null) prefs.createLocalProfile(value);
-                    else prefs.renameLocalProfile(id, value);
-                    instance(activity).show(true);
+                    boolean saved = id == null ? prefs.createLocalProfile(value) != null : prefs.renameLocalProfile(id, value);
+                    if (!saved) {
+                        android.widget.Toast.makeText(activity, profileLabel(activity, "Profil kaydedilemedi. İsim ve profil sınırını kontrol edin.", "Could not save profile. Check name and profile limit."), android.widget.Toast.LENGTH_LONG).show();
+                        editLocalProfile(activity, id, value);
+                    } else instance(activity).show(true);
                 });
         if (id != null) builder.setNeutralButton(profileLabel(activity, "Sil", "Delete"), (d, w) ->
                 new android.app.AlertDialog.Builder(activity)
