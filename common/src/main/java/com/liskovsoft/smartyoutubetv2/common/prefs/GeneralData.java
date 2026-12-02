@@ -663,7 +663,8 @@ public class GeneralData implements ProfileChangeListener {
     }
 
     private void persistState() {
-        Utils.postDelayed(mPersistStateInt, 10_000);
+        Utils.removeCallbacks(mPersistStateInt);
+        persistStateInt();
     }
 
     private void persistStateInt() {
