@@ -33,6 +33,12 @@ public class SignInPresenter extends BasePresenter<SignInView> {
 
     @Override
     public void onViewDestroyed() {
+        SignInPresenter nested = mPresenter;
+        mPresenter = null;
+        if (nested != null && nested != this) {
+            nested.onViewDestroyed();
+        }
+        doWait(false);
         super.onViewDestroyed();
         unhold();
     }
@@ -74,7 +80,7 @@ public class SignInPresenter extends BasePresenter<SignInView> {
     }
 
     public void start() {
-        getViewManager().startView(SignInView.class);
         doWait(true);
+        getViewManager().startView(SignInView.class);
     }
 }
