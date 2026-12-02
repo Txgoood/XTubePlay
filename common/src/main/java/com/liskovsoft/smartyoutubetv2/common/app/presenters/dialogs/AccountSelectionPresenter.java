@@ -60,6 +60,10 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
 
         List<Account> currentAccounts = mSignInService.getAccounts();
         List<Account> accounts = currentAccounts == null ? new ArrayList<>() : new ArrayList<>(currentAccounts);
+        if (accounts.isEmpty()) {
+            createAndShowDialog(accounts, new ArrayList<>(), force);
+            return;
+        }
         GlideIconFetcher.fetchDrawables(getContext(),
                 Helpers.map(accounts, Account::getAvatarImageUrl),
                 icons -> createAndShowDialog(accounts, icons, force));
