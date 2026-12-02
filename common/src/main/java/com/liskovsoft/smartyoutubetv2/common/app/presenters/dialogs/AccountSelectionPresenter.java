@@ -110,6 +110,34 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         return "tr".equals(context.getResources().getConfiguration().locale.getLanguage()) ? tr : en;
     }
 
+    private void editLocalProfile(android.app.Activity activity, String id, String name) {
+        AppPrefs prefs = AppPrefs.instance(activity);
+        android.widget.EditText input = new android.widget.EditText(activity);
+        input.setSingleLine(true);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+        input.setText(name);
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(activity)
+                .setTitle(profileLabel(activity, "Profil adı", "Profile name"))
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> instance(activity).show(true))
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String value = input.getText().toString().trim();
+                    if (id == null) prefs.createLocalProfile(value);
+                    else prefs.renameLocalProfile(id, value);
+                    instance(activity).show(true);
+                });
+        if (id != null) builder.setNeutralButton(profileLabel(activity, "Sil", "Delete"), (d, w) ->
+                new android.app.AlertDialog.Builder(activity)
+                        .setMessage(profileLabel(activity, "Profil silinsin mi?", "Delete profile?"))
+                        .setNegativeButton(android.R.string.cancel, (dd, ww) -> instance(activity).show(true))
+                        .setPositiveButton(android.R.string.ok, (dd, ww) -> {
+                            prefs.removeLocalProfile(id);
+                            Utils.updateChannels(activity);
+                            instance(activity).show(true);
+                        }).show());
+        builder.show();
+    }
+
     private int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
@@ -135,7 +163,24 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         row.setPadding(0, dp(activity, 24), 0, dp(activity, 24));
         scroll.addView(row);
         root.addView(scroll, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        AppPrefs prefs = AppPrefs.instance(activity);
+        String activeLocal = prefs.getActiveLocalProfile();
         android.view.View selected = null;
+        for (java.util.Map.Entry<String, String> profile : prefs.getLocalProfiles().entrySet()) {
+            String id = profile.getKey();
+            android.view.View local = addProfileCard(activity, row, profile.getValue(), null, id.equals(activeLocal), () -> {
+                dialog.dismiss();
+                mSignInService.selectAccount(null);
+                prefs.selectLocalProfile(id);
+                Utils.updateChannels(activity);
+            });
+            if (id.equals(activeLocal)) selected = local;
+            local.setOnLongClickListener(v -> {
+                dialog.dismiss();
+                editLocalProfile(activity, id, profile.getValue());
+                return true;
+            });
+        }
         for (int i = 0; i < accounts.size(); i++) {
             Account account = accounts.get(i);
             Drawable image = icons != null && i < icons.size() ? icons.get(i) : null;
@@ -148,7 +193,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             if (account.isSelected()) selected = card;
         }
         android.view.View guest = addProfileCard(activity, row, profileLabel(activity, "Misafir", "Guest"), null,
-                mSignInService.getSelectedAccount() == null, () -> {
+                mSignInService.getSelectedAccount() == null && activeLocal.isEmpty(), () -> {
                     dialog.dismiss();
                     selectAccount(null);
                 });
@@ -156,6 +201,11 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         addProfileCard(activity, row, profileLabel(activity, "Hesap ekle", "Add account"), activity.getResources().getDrawable(android.R.drawable.ic_input_add), false, () -> {
             dialog.dismiss();
             com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(activity).start();
+        });
+        addProfileCard(activity, row, profileLabel(activity, "Profil ekle", "Add profile"),
+                activity.getResources().getDrawable(android.R.drawable.ic_input_add), false, () -> {
+            dialog.dismiss();
+            editLocalProfile(activity, null, "");
         });
         android.widget.Button manage = new android.widget.Button(activity);
         manage.setText(profileLabel(activity, "Profilleri yönet", "Manage profiles"));
@@ -262,6 +312,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     }
 
     public void selectAccount(Account account) {
+        AppPrefs.instance(getContext()).clearLocalProfile();
         mSignInService.selectAccount(account);
         Utils.updateChannels(getContext());
 
