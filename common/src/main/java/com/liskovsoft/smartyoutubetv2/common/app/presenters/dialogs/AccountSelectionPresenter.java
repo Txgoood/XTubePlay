@@ -78,6 +78,13 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             return;
         }
 
+        if (getContext() instanceof android.app.Activity) {
+            android.app.Activity activity = (android.app.Activity) getContext();
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                showProfileCards(activity, accounts, icons);
+                return;
+            }
+        }
         AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(getContext());
 
         appendAccountSelection(accounts, icons, dialogPresenter);
@@ -93,6 +100,108 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 }));
 
         dialogPresenter.showDialog(getContext().getString(R.string.settings_accounts), this::unhold);
+    }
+
+    private int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private void showProfileCards(android.app.Activity activity, List<Account> accounts, List<Drawable> icons) {
+        android.app.Dialog dialog = new android.app.Dialog(activity);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setGravity(android.view.Gravity.CENTER);
+        root.setPadding(dp(activity, 24), dp(activity, 24), dp(activity, 24), dp(activity, 24));
+        root.setBackgroundColor(0xff141414);
+        android.widget.TextView heading = new android.widget.TextView(activity);
+        heading.setText(getContext().getString(R.string.dialog_account_list));
+        heading.setTextSize(26);
+        heading.setTextColor(0xffffffff);
+        heading.setGravity(android.view.Gravity.CENTER);
+        root.addView(heading);
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(activity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        row.setGravity(android.view.Gravity.CENTER);
+        row.setPadding(0, dp(activity, 24), 0, dp(activity, 24));
+        scroll.addView(row);
+        root.addView(scroll, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.view.View selected = null;
+        for (int i = 0; i < accounts.size(); i++) {
+            Account account = accounts.get(i);
+            Drawable image = icons != null && i < icons.size() ? icons.get(i) : null;
+            String name = TextUtils.isEmpty(account.getName()) ? formatAccount(account) : account.getName();
+            android.view.View card = addProfileCard(activity, row, name, image, account.isSelected(), () -> {
+                dialog.dismiss();
+                selectAccount(account);
+            });
+            card.setContentDescription(formatAccount(account));
+            if (account.isSelected()) selected = card;
+        }
+        android.view.View guest = addProfileCard(activity, row, getContext().getString(R.string.dialog_account_none), null,
+                mSignInService.getSelectedAccount() == null, () -> {
+                    dialog.dismiss();
+                    selectAccount(null);
+                });
+        if (selected == null) selected = guest;
+        addProfileCard(activity, row, getContext().getString(R.string.dialog_add_account), null, false, () -> {
+            dialog.dismiss();
+            com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(activity).start();
+        });
+        android.widget.Button manage = new android.widget.Button(activity);
+        manage.setText(R.string.settings_accounts);
+        manage.setOnClickListener(v -> {
+            dialog.dismiss();
+            AccountSettingsPresenter.instance(activity).show();
+        });
+        root.addView(manage);
+        dialog.setContentView(root);
+        dialog.setOnDismissListener(d -> unhold());
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels * 0.90f), -2);
+        }
+        selected.requestFocus();
+    }
+
+    private android.view.View addProfileCard(Context context, android.widget.LinearLayout row, String name,
+                                              Drawable image, boolean selected, Runnable action) {
+        android.widget.LinearLayout card = new android.widget.LinearLayout(context);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        card.setGravity(android.view.Gravity.CENTER);
+        card.setFocusable(true);
+        card.setClickable(true);
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(dp(context, 132), dp(context, 152));
+        params.setMargins(dp(context, 6), 0, dp(context, 6), 0);
+        row.addView(card, params);
+        android.widget.ImageView avatar = new android.widget.ImageView(context);
+        if (image != null) avatar.setImageDrawable(image);
+        else avatar.setImageResource(android.R.drawable.ic_menu_myplaces);
+        avatar.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        card.addView(avatar, new android.widget.LinearLayout.LayoutParams(dp(context, 76), dp(context, 76)));
+        android.widget.TextView label = new android.widget.TextView(context);
+        label.setText(name);
+        label.setTextColor(0xffffffff);
+        label.setTextSize(15);
+        label.setGravity(android.view.Gravity.CENTER);
+        label.setMaxLines(2);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        card.addView(label, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.graphics.drawable.GradientDrawable normal = new android.graphics.drawable.GradientDrawable();
+        normal.setColor(selected ? 0xff284e83 : 0xff303030);
+        normal.setCornerRadius(dp(context, 12));
+        android.graphics.drawable.GradientDrawable focused = new android.graphics.drawable.GradientDrawable();
+        focused.setColor(0xff284e83);
+        focused.setCornerRadius(dp(context, 12));
+        focused.setStroke(dp(context, 3), 0xffffffff);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        states.addState(new int[]{}, normal);
+        card.setBackground(states);
+        card.setOnClickListener(v -> action.run());
+        return card;
     }
 
     private void appendAccountSelection(List<Account> accounts, List<Drawable> icons, AppDialogPresenter settingsPresenter) {
