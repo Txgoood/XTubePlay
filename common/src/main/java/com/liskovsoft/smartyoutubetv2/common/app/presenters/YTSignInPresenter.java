@@ -74,14 +74,13 @@ public class YTSignInPresenter extends SignInPresenter {
                         error -> {
                             Log.e(TAG, "Sign in error: %s", error.getClass().getSimpleName());
                             if (getView() != null) {
-                                getView().showCode(getContext().getString(com.liskovsoft.smartyoutubetv2.common.R.string.dialog_add_account), "");
+                                getView().showCode(getContext().getString(com.liskovsoft.smartyoutubetv2.common.R.string.update_error), "");
                             }
                         },
                         () -> {
                             // Success
-                            if (getView() != null) {
-                                getView().close();
-                            }
+                            if (getView() == null) return;
+                            getView().close();
 
                             AccountSelectionPresenter.instance(getContext()).show(true);
                         }
@@ -89,7 +88,7 @@ public class YTSignInPresenter extends SignInPresenter {
     }
 
     public void start() {
-        super.start();
         RxHelper.disposeActions(mSignInAction);
+        super.start();
     }
 }
