@@ -86,16 +86,11 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                     dialogPresenter.closeDialog();
                     com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(getContext()).start();
                 }));
-        dialogPresenter.appendSingleSwitch(UiOptionItem.from(
-                getContext().getString(R.string.select_account_on_boot),
-                option -> AccountsData.instance(getContext()).selectAccountOnBoot(option.isSelected()),
-                AccountsData.instance(getContext()).isSelectAccountOnBootEnabled()));
-        dialogPresenter.appendSingleSwitch(UiOptionItem.from(
-                getContext().getString(R.string.multi_profiles),
-                option -> {
-                    AppPrefs.instance(getContext()).enableMultiProfiles(option.isSelected());
-                    com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.instance(getContext()).updateSections();
-                }, AppPrefs.instance(getContext()).isMultiProfilesEnabled()));
+        dialogPresenter.appendSingleButton(UiOptionItem.from(
+                getContext().getString(R.string.settings_accounts), option -> {
+                    dialogPresenter.closeDialog();
+                    AccountSettingsPresenter.instance(getContext()).show();
+                }));
 
         dialogPresenter.showDialog(getContext().getString(R.string.settings_accounts), this::unhold);
     }
@@ -162,6 +157,9 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     }
 
     private String formatAccount(Account account) {
-        return !TextUtils.isEmpty(account.getName()) ? account.getName() : account.getEmail();
+        String name = account.getName();
+        String email = account.getEmail();
+        if (TextUtils.isEmpty(name)) return TextUtils.isEmpty(email) ? getContext().getString(R.string.settings_accounts) : email;
+        return TextUtils.isEmpty(email) || name.equals(email) ? name : name + " (" + email + ")";
     }
 }
