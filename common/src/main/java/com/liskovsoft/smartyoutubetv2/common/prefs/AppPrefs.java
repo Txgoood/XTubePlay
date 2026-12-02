@@ -25,7 +25,78 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     private static final String WEB_PROXY_URI = "web_proxy_uri";
     private static final String WEB_PROXY_ENABLED = "web_proxy_enabled";
     private static final String LAST_PROFILE_NAME = "last_profile_name";
+    private static final String LOCAL_PROFILES = "xtube_local_profiles_v1";
+    private static final String LOCAL_ACTIVE = "xtube_local_active_v1";
     private String mBootResolution;
+
+    public java.util.LinkedHashMap<String, String> getLocalProfiles() {
+        java.util.LinkedHashMap<String, String> profiles = new java.util.LinkedHashMap<>();
+        try {
+            org.json.JSONArray rows = new org.json.JSONArray(getString(LOCAL_PROFILES, "[]"));
+            for (int i = 0; i < rows.length(); i++) {
+                org.json.JSONObject row = rows.getJSONObject(i);
+                profiles.put(row.getString("id"), row.getString("name"));
+            }
+        } catch (org.json.JSONException ignored) {}
+        return profiles;
+    }
+
+    private void saveLocalProfiles(java.util.Map<String, String> profiles) {
+        org.json.JSONArray rows = new org.json.JSONArray();
+        for (java.util.Map.Entry<String, String> profile : profiles.entrySet()) {
+            try {
+                org.json.JSONObject row = new org.json.JSONObject();
+                row.put("id", profile.getKey());
+                row.put("name", profile.getValue());
+                rows.put(row);
+            } catch (org.json.JSONException ignored) {}
+        }
+        putString(LOCAL_PROFILES, rows.toString());
+    }
+
+    public String createLocalProfile(String name) {
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 32) return null;
+        java.util.LinkedHashMap<String, String> profiles = getLocalProfiles();
+        if (profiles.size() >= 20) return null;
+        String id = java.util.UUID.randomUUID().toString();
+        profiles.put(id, name.trim());
+        saveLocalProfiles(profiles);
+        return id;
+    }
+
+    public boolean renameLocalProfile(String id, String name) {
+        java.util.LinkedHashMap<String, String> profiles = getLocalProfiles();
+        if (!profiles.containsKey(id) || name == null || name.trim().isEmpty() || name.trim().length() > 32) return false;
+        profiles.put(id, name.trim());
+        saveLocalProfiles(profiles);
+        return true;
+    }
+
+    public String getActiveLocalProfile() {
+        String id = getString(LOCAL_ACTIVE, "");
+        return getLocalProfiles().containsKey(id) ? id : "";
+    }
+
+    public void selectLocalProfile(String id) {
+        if (!getLocalProfiles().containsKey(id)) return;
+        putString(LOCAL_ACTIVE, id);
+        onProfileChanged();
+    }
+
+    public void clearLocalProfile() {
+        if (getActiveLocalProfile().isEmpty()) return;
+        putString(LOCAL_ACTIVE, "");
+        onProfileChanged();
+    }
+
+    public void removeLocalProfile(String id) {
+        java.util.LinkedHashMap<String, String> profiles = getLocalProfiles();
+        if (!profiles.containsKey(id)) return;
+        if (id.equals(getActiveLocalProfile())) clearLocalProfile();
+        profiles.remove(id);
+        saveLocalProfiles(profiles);
+    }
+
     private final WeakHashSet<ProfileChangeListener> mListeners = new WeakHashSet<>();
 
     public interface ProfileChangeListener {
@@ -45,6 +116,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
 
     @Override
     public void onAccountChanged(Account account) {
+        if (account != null) putString(LOCAL_ACTIVE, "");
         selectProfile(account);
         onProfileChanged();
     }
@@ -193,6 +265,8 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     //}
 
     private String getProfileKey(String key, boolean isMultiProfilesEnabled) {
+        String local = getActiveLocalProfile();
+        if (!local.isEmpty()) return "xtube_local_" + local + "_" + key;
         String profileName = getProfileName();
         if (!TextUtils.isEmpty(profileName) && isMultiProfilesEnabled) {
             key = profileName + "_" + key;
