@@ -39,6 +39,8 @@ public class GoogleSignInPresenter extends SignInPresenter {
 
     @Override
     public void onViewDestroyed() {
+        RxHelper.disposeActions(mSignInAction);
+        mCallback = null;
         super.onViewDestroyed();
         unhold();
     }
@@ -68,31 +70,29 @@ public class GoogleSignInPresenter extends SignInPresenter {
                         error -> {
                             Log.e(TAG, "Sign in error: %s", error.getClass().getSimpleName());
                             if (getView() != null) {
-                                getView().showCode(getContext().getString(com.liskovsoft.smartyoutubetv2.common.R.string.dialog_add_account), "");
+                                getView().showCode(getContext().getString(com.liskovsoft.smartyoutubetv2.common.R.string.update_error), "");
                             }
                         },
                         () -> {
                             // Success
-                            if (getView() != null) {
-                                getView().close();
-                            }
-
-                            if (mCallback != null) {
-                                mCallback.run();
-                            }
+                            if (getView() == null) return;
+                            Runnable callback = mCallback;
+                            mCallback = null;
+                            getView().close();
+                            if (callback != null) callback.run();
                         }
                  );
     }
 
     @Override
     public void start() {
-        super.start();
         RxHelper.disposeActions(mSignInAction);
+        super.start();
     }
 
     public void start(Runnable onSuccess) {
-        super.start();
-        mCallback = onSuccess;
         RxHelper.disposeActions(mSignInAction);
+        mCallback = onSuccess;
+        super.start();
     }
 }
