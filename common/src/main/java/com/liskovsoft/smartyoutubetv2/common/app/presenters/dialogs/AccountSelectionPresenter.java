@@ -140,6 +140,33 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         builder.show();
     }
 
+    private void openOfficialKids(android.app.Activity activity) {
+        String[] packages = {"com.google.android.youtube.tvkids", "com.google.android.youtube.tv"};
+        for (String packageName : packages) {
+            android.content.Intent launch = activity.getPackageManager().getLeanbackLaunchIntentForPackage(packageName);
+            if (launch == null) launch = activity.getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launch != null) {
+                final android.content.Intent target = launch;
+                new android.app.AlertDialog.Builder(activity)
+                        .setTitle(profileLabel(activity, "YouTube Kids", "YouTube Kids"))
+                        .setMessage(profileLabel(activity, "Resmi uygulama açılacak. Çocuğunuzun Kids profilini seçin ve ebeveyn kilidini kontrol edin. XTube bu profili veya filtrelerini henüz doğrulayamıyor.", "The official app will open. Select your child's Kids profile and verify parental controls. XTube cannot verify that profile or its filters yet."))
+                        .setNegativeButton(android.R.string.cancel, (d, w) -> instance(activity).show(true))
+                        .setPositiveButton(android.R.string.ok, (d, w) -> {
+                            try {
+                                activity.startActivity(target);
+                            } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                                android.widget.Toast.makeText(activity, profileLabel(activity, "Resmi uygulama açılamadı.", "Could not open official app."), android.widget.Toast.LENGTH_LONG).show();
+                            }
+                        }).show();
+                return;
+            }
+        }
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle("YouTube Kids")
+                .setMessage(profileLabel(activity, "Resmi YouTube uygulaması bulunamadı. Google TV uygulamalarından YouTube'u açın veya yükleyin. XTube henüz Kids profillerini doğrulayamıyor.", "Official YouTube app not found. Open or install YouTube from Google TV apps. XTube cannot verify Kids profiles yet."))
+                .setPositiveButton(android.R.string.ok, (d, w) -> instance(activity).show(true)).show();
+    }
+
     private int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
@@ -216,6 +243,13 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             AccountSettingsPresenter.instance(activity).show();
         });
         root.addView(manage);
+        android.widget.Button kids = new android.widget.Button(activity);
+        kids.setText(profileLabel(activity, "YouTube Kids (resmi uygulama)", "YouTube Kids (official app)"));
+        kids.setOnClickListener(v -> {
+            dialog.dismiss();
+            openOfficialKids(activity);
+        });
+        root.addView(kids);
         dialog.setContentView(root);
         dialog.setOnDismissListener(d -> unhold());
         dialog.show();
