@@ -58,6 +58,18 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         return id != null && id.startsWith("child-");
     }
 
+    public int getChildAgeGroup(String id) {
+        if (!isLocalChildProfile(id)) return 0;
+        String age = getString("xtube_child_age_" + id, "");
+        return "6".equals(age) ? 6 : "9".equals(age) ? 9 : 0;
+    }
+
+    public boolean setChildAgeGroup(String id, int group) {
+        if (!isLocalChildProfile(id) || !getLocalProfiles().containsKey(id) || (group != 6 && group != 9)) return false;
+        putString("xtube_child_age_" + id, String.valueOf(group));
+        return true;
+    }
+
     public String createLocalChildProfile(String name) {
         if (name == null || name.trim().isEmpty() || name.trim().length() > 32) return null;
         java.util.LinkedHashMap<String, String> profiles = getLocalProfiles();
