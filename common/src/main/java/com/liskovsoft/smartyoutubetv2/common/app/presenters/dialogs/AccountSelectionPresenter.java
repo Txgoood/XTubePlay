@@ -116,6 +116,19 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 : profileLabel(context, "Yaş seçilmedi", "Age not selected");
     }
 
+    private void showChildCategory(android.app.Activity activity, String id, String name, String category) {
+        AppPrefs prefs = AppPrefs.instance(activity);
+        if (!prefs.isLocalChildProfile(id) || !prefs.getLocalProfiles().containsKey(id)) return;
+        android.app.AlertDialog catalog = new android.app.AlertDialog.Builder(activity)
+                .setTitle(category + " • " + childAgeLabel(activity, prefs.getChildAgeGroup(id)))
+                .setMessage(profileLabel(activity,
+                        "Bu yaş grubunda henüz tek tek doğrulanmış video bulunmuyor. Normal YouTube önerileri bu listeye eklenmez.",
+                        "No individually reviewed videos are available for this age group yet. Regular YouTube recommendations are excluded."))
+                .setPositiveButton(android.R.string.ok, (d, w) -> {})
+                .create();
+        catalog.show();
+    }
+
     private void showChildHome(android.app.Activity activity, String id, String name) {
         AppPrefs prefs = AppPrefs.instance(activity);
         int group = prefs.getChildAgeGroup(id);
@@ -148,12 +161,25 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         root.addView(row);
         for (String category : categories) {
-            android.widget.TextView card = new android.widget.TextView(activity);
-            card.setText(category + "\n" + profileLabel(activity, "Hazırlanıyor", "Coming soon"));
+            android.widget.Button card = new android.widget.Button(activity);
+            card.setText(category + "\n" + profileLabel(activity, "0 video", "0 videos"));
+            card.setAllCaps(false);
+            card.setFocusable(true);
+            card.setOnClickListener(v -> showChildCategory(activity, id, name, category));
             card.setTextColor(0xffffffff);
             card.setTextSize(18);
             card.setGravity(android.view.Gravity.CENTER);
-            card.setBackgroundColor(0xff284e83);
+            android.graphics.drawable.GradientDrawable idle = new android.graphics.drawable.GradientDrawable();
+            idle.setColor(0xff284e83);
+            idle.setCornerRadius(dp(activity, 12));
+            android.graphics.drawable.GradientDrawable focus = new android.graphics.drawable.GradientDrawable();
+            focus.setColor(0xff3869a0);
+            focus.setCornerRadius(dp(activity, 12));
+            focus.setStroke(dp(activity, 3), 0xffffffff);
+            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_focused}, focus);
+            states.addState(new int[]{}, idle);
+            card.setBackground(states);
             android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(0, dp(activity, 100), 1);
             params.setMargins(dp(activity, 6), dp(activity, 8), dp(activity, 6), dp(activity, 8));
             row.addView(card, params);
@@ -171,7 +197,8 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             home.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             home.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels * 0.90f), -2);
         }
-        back.requestFocus();
+        if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();
+        else back.requestFocus();
     }
 
     private void createChildProfileDraft(android.app.Activity activity) {
