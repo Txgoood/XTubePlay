@@ -262,6 +262,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
 
         if (hasWindowFocus) { // pip window closed, dialog closed
             applyPipParameters();
+            if (mInitDone) updateAccountIcon();
         }
     }
 
@@ -291,6 +292,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         AppPrefs prefs = AppPrefs.instance(getContext());
         String child = prefs.getChildHomeProfile();
         if (!child.isEmpty()) {
+            Colors colors = mAccountView.getOrbColors();
+            mAccountView.setOrbColors(new Colors(colors.color, colors.brightColor, Color.TRANSPARENT));
             mAccountView.setOrbIcon(AccountSelectionPresenter.instance(getContext()).childAvatar(getContext(), prefs.getChildAgeGroup(child)));
             TooltipCompatHandler.setTooltipText(mAccountView, prefs.getLocalProfiles().get(child));
             return;
@@ -363,7 +366,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
                 .into(new SimpleTarget<Drawable>(iconWidth, iconHeight) {
                     @Override
                     public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                        if (!AppPrefs.instance(context).getChildHomeProfile().isEmpty()) return;
+                        if (view == ((view.getRootView()).findViewById(R.id.account_orb)) && !AppPrefs.instance(context).getChildHomeProfile().isEmpty()) return;
                         Colors orbColors = view.getOrbColors();
                         view.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, Color.TRANSPARENT));
                         view.setOrbIcon(resource);
