@@ -194,8 +194,8 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
 
     public void showChildHome(android.app.Activity activity) {
         String id = AppPrefs.instance(activity).getChildHomeProfile();
-        String name = AppPrefs.instance(activity).getLocalProfiles().get(id);
-        if (name == null) name = profileLabel(activity, "Çocuk", "Child");
+        String storedName = AppPrefs.instance(activity).getLocalProfiles().get(id);
+        final String name = storedName != null ? storedName : profileLabel(activity, "Çocuk", "Child");
         AppPrefs prefs = AppPrefs.instance(activity);
         int group = prefs.getChildAgeGroup(id);
         android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
