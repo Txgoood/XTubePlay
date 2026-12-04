@@ -41,6 +41,40 @@ public class ProfileHomeTest {
         assertFalse(prefs.allowsAdultResult(beforeSwitch));
     }
 
+    @Test @Config(qualifiers = "en-rUS-land")
+    public void childBrowseShowsAgeTopicsAndRemoteSearchStaysOnHome() {
+        AppPrefs prefs = AppPrefs.instance(RuntimeEnvironment.application);
+        String id = prefs.createLocalChildProfile("Child");
+        assertTrue(prefs.setChildAgeGroup(id, 6));
+        assertTrue(prefs.setChildHomeProfile(id));
+        BrowseActivity home = Robolectric.buildActivity(BrowseActivity.class).create().get();
+        android.view.View root = home.findViewById(android.R.id.content);
+        assertNotNull(findText(root, "Cartoons"));
+        assertNull(findText(root, "Science"));
+        assertNull(home.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.main_frame));
+        assertTrue(findText(root, "Search").performClick());
+        assertNotNull(findText(root, "There are no reviewed videos to search for this age group."));
+        assertTrue(home.onSearchRequested());
+        assertNull(shadowOf(home).getNextStartedActivity());
+        assertTrue(findText(root, "History").performClick());
+        assertNotNull(findText(root, "No videos watched in this profile."));
+    }
+
+    private android.widget.TextView findText(android.view.View view, String text) {
+        if (view instanceof android.widget.TextView &&
+                ((android.widget.TextView) view).getText().toString().startsWith(text)) {
+            return (android.widget.TextView) view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.TextView match = findText(group.getChildAt(i), text);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
     @Test public void externalPlaybackIntentGoesToChildHomeWithoutForwardingVideo() {
         AppPrefs prefs = AppPrefs.instance(RuntimeEnvironment.application);
         assertTrue(prefs.setChildHomeProfile(prefs.createLocalChildProfile("Child")));
