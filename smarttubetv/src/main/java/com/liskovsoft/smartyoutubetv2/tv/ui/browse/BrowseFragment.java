@@ -56,6 +56,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
+    private Drawable mOriginalBackground;
+    private int mWallpaperGroup = -1;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -95,8 +97,71 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
         mProgressBarManager.setRootView((ViewGroup) root);
+        mOriginalBackground = root.getBackground();
+        mWallpaperGroup = -1;
+        applyChildWallpaper(root);
 
         return root;
+    }
+
+    private void applyChildWallpaper(View root) {
+        if (root == null) return;
+        com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs prefs =
+                com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(root.getContext());
+        String child = prefs.getChildHomeProfile();
+        int group = child.isEmpty() ? 0 : prefs.getChildAgeGroup(child);
+        if (group == mWallpaperGroup) return;
+        mWallpaperGroup = group;
+        if (group != 6 && group != 9) {
+            root.setBackground(mOriginalBackground);
+            return;
+        }
+        root.setBackground(new Drawable() {
+            private final android.graphics.Paint paint = new android.graphics.Paint(3);
+            @Override public void draw(android.graphics.Canvas canvas) {
+                android.graphics.Rect b = getBounds();
+                canvas.save();
+                canvas.translate(b.left, b.top);
+                canvas.scale(b.width() / 1920f, b.height() / 1080f);
+                boolean younger = group == 6;
+                paint.setShader(new android.graphics.LinearGradient(0, 0, 1920, 1080,
+                        younger ? 0xff10274c : 0xff291943, younger ? 0xff185777 : 0xff67436f,
+                        android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, 1920, 1080, paint);
+                paint.setShader(null);
+                paint.setColor(0x227fd9ff);
+                if (!younger) paint.setColor(0x33ffd4f4);
+                canvas.drawCircle(1720, 170, 110, paint);
+                canvas.drawCircle(1550, 920, 180, paint);
+                for (int i = 0; i < 24; i++) {
+                    float x = 420 + (i * 239 % 1450);
+                    float y = 80 + (i * 173 % 950);
+                    paint.setColor(younger ? 0x559edbff : 0x55ffdbad);
+                    canvas.drawCircle(x, y, 3 + i % 4, paint);
+                }
+                paint.setColor(younger ? 0x607bc9ee : 0x60ffd18b);
+                android.graphics.Path shape = new android.graphics.Path();
+                if (younger) {
+                    shape.moveTo(1750, 720); shape.quadTo(1800, 600, 1850, 720);
+                    shape.lineTo(1830, 850); shape.lineTo(1770, 850); shape.close();
+                    canvas.drawPath(shape, paint);
+                    canvas.drawCircle(1800, 745, 18, paint);
+                } else {
+                    for (int i = 0; i < 10; i++) {
+                        double a = -Math.PI / 2 + i * Math.PI / 5;
+                        double r = i % 2 == 0 ? 85 : 36;
+                        float x = 1790 + (float)(Math.cos(a) * r);
+                        float y = 780 + (float)(Math.sin(a) * r);
+                        if (i == 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+                    }
+                    shape.close(); canvas.drawPath(shape, paint);
+                }
+                canvas.restore();
+            }
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter filter) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+        });
     }
 
     @Override
@@ -465,6 +530,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public void onResume() {
         super.onResume();
+        applyChildWallpaper(getView());
 
         if (!mIsFragmentCreated) {
             mBrowsePresenter.onViewResumed();
