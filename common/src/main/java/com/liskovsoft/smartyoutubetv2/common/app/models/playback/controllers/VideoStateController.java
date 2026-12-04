@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
+
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -217,6 +219,10 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onVideoLoaded(Video item) {
+        if (item != null && !item.incognito && com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(getContext()).getHistoryState()
+                != com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.HISTORY_DISABLED) {
+            AppPrefs.instance(getContext()).updateLocalItem(item.localProfileAtOpen, item, false, true);
+        }
         // Actual video that match currently loaded one.
         //mVideo = item;
 

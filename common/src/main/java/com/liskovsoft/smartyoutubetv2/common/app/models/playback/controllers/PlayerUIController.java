@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
+
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
@@ -384,7 +386,10 @@ public class PlayerUIController extends BasePlayerController {
         setPlaylistAddButtonStateCached();
         setSubtitleButtonState();
         getPlayer().setButtonState(R.id.action_rotate, getPlayerData().getRotationAngle() == 0 ? PlayerUI.BUTTON_OFF : PlayerUI.BUTTON_ON);
-        getPlayer().setButtonState(R.id.action_subscribe, metadata.isSubscribed() ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        boolean followed = getVideo() != null && prefs.isActiveAdultLocal(getVideo().localProfileAtOpen)
+                ? prefs.follows(getVideo().localProfileAtOpen, metadata.getChannelId()) : metadata.isSubscribed();
+        getPlayer().setButtonState(R.id.action_subscribe, followed ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
         getPlayer().setButtonState(R.id.action_afr, getPlayerData().isAfrEnabled() ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
     }
 
@@ -1057,7 +1062,12 @@ public class PlayerUIController extends BasePlayerController {
             return;
         }
 
-        if (buttonState == PlayerUI.BUTTON_OFF) {
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        if (prefs.isActiveAdultLocal(getVideo().localProfileAtOpen)) {
+            prefs.updateLocalItem(getVideo().localProfileAtOpen, getVideo(), true, buttonState == PlayerUI.BUTTON_OFF);
+        } else if (!prefs.getChildHomeProfile().isEmpty()) {
+            return;
+        } else if (buttonState == PlayerUI.BUTTON_OFF) {
             callMediaItemObservable(mMediaItemService::subscribeObserve);
         } else {
             callMediaItemObservable(mMediaItemService::unsubscribeObserve);

@@ -19,6 +19,8 @@ jobs:
           java-version: '17'
           distribution: temurin
           cache: gradle
+      - name: Test profile isolation and child entry points
+        run: bash gradlew --no-daemon :smarttubetv:testStbetaDebugUnitTest --tests '*ProfileHomeTest'
       - name: Build release APK
         run: |
           chmod +x gradlew

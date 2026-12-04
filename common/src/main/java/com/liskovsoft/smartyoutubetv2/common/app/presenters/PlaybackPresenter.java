@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -110,6 +112,9 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
     }
 
     public void openVideo(Video video) {
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        if (!prefs.getChildHomeProfile().isEmpty()) return;
+        if (video != null) video.localProfileAtOpen = prefs.getActiveLocalProfile();
         if (!com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData.instance(getContext()).isPasswordAccepted()) {
             return;
         }
@@ -235,6 +240,9 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
 
     @Override
     public void onNewVideo(Video video) {
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        if (!prefs.getChildHomeProfile().isEmpty()) return;
+        if (video != null) video.localProfileAtOpen = prefs.getActiveLocalProfile();
         process(listener -> listener.onNewVideo(video));
         mVideo = new WeakReference<>(video);
         mIsEmbedPlayerStarted = true;

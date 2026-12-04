@@ -213,6 +213,28 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         notice.setTextSize(18);
         notice.setPadding(0, dp(activity, 20), 0, dp(activity, 20));
         root.addView(notice);
+        android.widget.LinearLayout navigation = new android.widget.LinearLayout(activity);
+        navigation.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        root.addView(navigation);
+        String[] labels = {
+                profileLabel(activity, "Geçmiş", "History"),
+                profileLabel(activity, "Takip edilen kanallar", "Followed channels"),
+                profileLabel(activity, "Öneriler", "Recommendations"),
+                profileLabel(activity, "Ara", "Search")
+        };
+        String[] empty = {
+                profileLabel(activity, "Bu profilde izlenen video yok.", "No videos watched in this profile."),
+                profileLabel(activity, "Bu profilde takip edilen kanal yok.", "No channels followed in this profile."),
+                profileLabel(activity, "Bu yaş grubu için doğrulanmış öneri yok.", "No reviewed recommendations for this age group."),
+                profileLabel(activity, "Bu yaş grubunun kataloğunda aranabilecek doğrulanmış video yok.", "There are no reviewed videos to search for this age group.")
+        };
+        for (int i = 0; i < labels.length; i++) {
+            android.widget.Button button = new android.widget.Button(activity);
+            button.setText(labels[i]);
+            final String message = empty[i];
+            button.setOnClickListener(v -> notice.setText(message));
+            navigation.addView(button);
+        }
         String[] categories = group == 6
                 ? new String[]{profileLabel(activity, "Çizgi film", "Cartoons"), profileLabel(activity, "Şarkılar", "Songs"), profileLabel(activity, "Öğreniyorum", "Learning")}
                 : group == 9
@@ -480,7 +502,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 if (leavingChild && !prefs.setChildHomeProfile("")) return;
                 mSignInService.selectAccount(null);
                 prefs.selectLocalProfile(id);
-                if (leavingChild) Utils.restartTheApp(activity);
+                Utils.restartTheApp(activity);
                 Utils.updateChannels(activity);
             });
             if (id.equals(activeLocal)) selected = local;
@@ -644,9 +666,10 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         AppPrefs prefs = AppPrefs.instance(getContext());
         boolean leavingChild = !prefs.getChildHomeProfile().isEmpty();
         if (leavingChild && !prefs.setChildHomeProfile("")) return;
+        boolean leavingLocal = !prefs.getActiveLocalProfile().isEmpty();
         prefs.clearLocalProfile();
         mSignInService.selectAccount(account);
-        if (leavingChild) Utils.restartTheApp(getContext());
+        if (leavingChild || leavingLocal) Utils.restartTheApp(getContext());
         Utils.updateChannels(getContext());
 
         // Account history might be turned off (common issue).

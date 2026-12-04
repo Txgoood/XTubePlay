@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.prefs;
 
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.TextUtils;
@@ -107,6 +109,64 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         if (!id.isEmpty() && (!isLocalChildProfile(id) || !getLocalProfiles().containsKey(id))) return false;
         return android.preference.PreferenceManager.getDefaultSharedPreferences(getContext())
                 .edit().putString("xtube_child_home_profile", id).commit();
+    }
+
+    public boolean isActiveAdultLocal(String id) {
+        return id != null && !id.isEmpty() && getChildHomeProfile().isEmpty() && id.equals(getActiveLocalProfile());
+    }
+
+    public synchronized java.util.List<Video> localItems(String id, boolean channels) {
+        java.util.List<Video> items = new java.util.ArrayList<>();
+        if (!isActiveAdultLocal(id)) return items;
+        try {
+            org.json.JSONArray rows = new org.json.JSONArray(getString(localItemsKey(id, channels), "[]"));
+            for (int i = 0; i < rows.length(); i++) {
+                Video item = Video.fromString(rows.getString(i));
+                if (item != null) items.add(item);
+            }
+        } catch (org.json.JSONException ignored) {}
+        return items;
+    }
+
+    private String localItemsKey(String id, boolean channels) {
+        return "xtube_library_" + id + (channels ? "_channels" : "_history");
+    }
+
+    public java.util.List<Video> localRecommendations(String id) {
+        java.util.List<Video> history = localItems(id, false);
+        java.util.Set<String> followed = new java.util.HashSet<>();
+        for (Video channel : localItems(id, true)) followed.add(channel.channelId);
+        java.util.Collections.sort(history, (left, right) ->
+                Boolean.compare(followed.contains(right.channelId), followed.contains(left.channelId)));
+        return history;
+    }
+
+    public boolean follows(String id, String channelId) {
+        for (Video item : localItems(id, true)) {
+            if (item.channelId.equals(channelId)) return true;
+        }
+        return false;
+    }
+
+    public synchronized void updateLocalItem(String id, Video item, boolean channel, boolean add) {
+        if (!isActiveAdultLocal(id) || item == null) return;
+        String key = channel ? item.channelId : item.videoId;
+        if (key == null) return;
+        org.json.JSONArray rows = new org.json.JSONArray();
+        if (add) {
+            Video saved = item;
+            if (channel) {
+                saved = new Video();
+                saved.channelId = key;
+                saved.title = item.getAuthor() == null ? key : item.getAuthor();
+            }
+            rows.put(saved.toString());
+        }
+        for (Video old : localItems(id, channel)) {
+            if (!key.equals(channel ? old.channelId : old.videoId)) rows.put(old.toString());
+            if (!channel && rows.length() >= 200) break;
+        }
+        putString(localItemsKey(id, channel), rows.toString());
     }
 
     public String getActiveLocalProfile() {
