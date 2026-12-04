@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.prefs;
 
+import com.liskovsoft.leanbackassistant.search.ProfileRequestScope;
+
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 
 import android.annotation.SuppressLint;
@@ -102,13 +104,14 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
 
     // The child selection survives account refreshes and process recreation.
     public String getChildHomeProfile() {
-        return getString("xtube_child_home_profile", "");
+        return getString(ProfileRequestScope.CHILD_KEY, "");
     }
 
     public boolean setChildHomeProfile(String id) {
         if (!id.isEmpty() && (!isLocalChildProfile(id) || !getLocalProfiles().containsKey(id))) return false;
+        ProfileRequestScope.invalidate();
         return android.preference.PreferenceManager.getDefaultSharedPreferences(getContext())
-                .edit().putString("xtube_child_home_profile", id).commit();
+                .edit().putString(ProfileRequestScope.CHILD_KEY, id).commit();
     }
 
     public boolean isActiveAdultLocal(String id) {
@@ -333,6 +336,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     }
 
     private void onProfileChanged() {
+        ProfileRequestScope.invalidate();
         mListeners.forEach(ProfileChangeListener::onProfileChanged);
     }
 

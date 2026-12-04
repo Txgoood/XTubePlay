@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
+import com.liskovsoft.leanbackassistant.search.ProfileRequestScope;
+
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 
 import android.annotation.SuppressLint;
@@ -748,9 +750,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         AtomicInteger groupIndex = new AtomicInteger(-1);
 
+        long scope = ProfileRequestScope.capture();
         Disposable updateAction = groups
                 .subscribe(
                         mediaGroups -> {
+                            if (getView() == null || !ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
                             getView().showProgressBar(false);
 
                             filterHomeIfNeeded(mediaGroups);
@@ -805,9 +809,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        long scope = ProfileRequestScope.capture();
         Disposable updateAction = group
                 .subscribe(
                         mediaGroup -> {
+                            if (getView() == null || !ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
                             getView().showProgressBar(false);
 
                             if (getView() == null) {
@@ -860,6 +866,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         MediaGroup mediaGroup = group.getMediaGroup();
 
+        if (mediaGroup == null) return;
         Observable<MediaGroup> continuation;
 
         //if (mediaGroup.getType() == MediaGroup.TYPE_SUGGESTIONS) { // Pinned playlist
@@ -870,9 +877,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         continuation = getContentService().continueGroupObserve(mediaGroup);
 
+        long scope = ProfileRequestScope.capture();
         Disposable continueAction = continuation
                 .subscribe(
                         continueGroup -> {
+                            if (getView() == null || !ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
                             getView().showProgressBar(false);
 
                             VideoGroup videoGroup = VideoGroup.from(group, continueGroup);

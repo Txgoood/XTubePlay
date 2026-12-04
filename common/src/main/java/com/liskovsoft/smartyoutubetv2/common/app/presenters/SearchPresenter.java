@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 
+import com.liskovsoft.leanbackassistant.search.ProfileRequestScope;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
@@ -170,6 +172,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void loadSearchResult(String searchText) {
+        long scope = ProfileRequestScope.capture();
+        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
         Log.d(TAG, "Start search for '%s'", searchText);
 
         disposeActions();
@@ -183,6 +187,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                 mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions)
                 .subscribe(
                         mediaGroups -> {
+                            if (getView() == null || !ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
                             Log.d(TAG, "Receiving results for '%s'", searchText);
                             for (MediaGroup mediaGroup : mediaGroups) {
                                 VideoGroup group = VideoGroup.from(mediaGroup);
@@ -206,6 +211,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void continueGroup(VideoGroup group) {
+        long scope = ProfileRequestScope.capture();
+        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
         if (RxHelper.isAnyActionRunning(mScrollAction)) {
             return;
         }
@@ -225,6 +232,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mScrollAction = contentService.continueGroupObserve(mediaGroup)
                 .subscribe(
                         continueMediaGroup -> {
+                            if (getView() == null || !ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
                             VideoGroup newGroup = VideoGroup.from(group, continueMediaGroup);
                             getView().updateSearch(newGroup);
                             mBrowseProcessor.process(newGroup);
@@ -279,6 +287,8 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void startSearch(String searchText, boolean isVoice, boolean startPlay) {
+        long scope = ProfileRequestScope.capture();
+        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
         mSearchText = searchText;
         mIsVoice = isVoice;
         mStartPlay = startPlay;

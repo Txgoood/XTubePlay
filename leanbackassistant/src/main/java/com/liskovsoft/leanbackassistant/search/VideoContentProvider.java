@@ -136,7 +136,10 @@ public class VideoContentProvider extends ContentProvider {
     private Cursor search(String query, int limit) {
         MatrixCursor matrixCursor = new MatrixCursor(queryProjection);
 
+        long scope = ProfileRequestScope.capture();
+        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return matrixCursor;
         List<MediaGroup> searchRows = YouTubeServiceManager.instance().getContentService().getSearch(query);
+        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return matrixCursor;
         mSearch = searchRows != null && !searchRows.isEmpty() ? searchRows.get(0) : null;
 
         if (mSearch != null) {
