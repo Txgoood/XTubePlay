@@ -379,6 +379,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void updateChannelSorting() {
+        if (isChildHome()) return;
         int sortingType = getMainUIData().getChannelCategorySorting();
 
         switch (sortingType) {
@@ -399,6 +400,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void updatePlaylistsStyle() {
+        if (isChildHome()) return;
         int playlistsStyle = getMainUIData().getPlaylistsStyle();
 
         switch (playlistsStyle) {

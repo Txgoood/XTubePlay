@@ -363,6 +363,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
                 .into(new SimpleTarget<Drawable>(iconWidth, iconHeight) {
                     @Override
                     public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
+                        if (!AppPrefs.instance(context).getChildHomeProfile().isEmpty()) return;
                         Colors orbColors = view.getOrbColors();
                         view.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, Color.TRANSPARENT));
                         view.setOrbIcon(resource);

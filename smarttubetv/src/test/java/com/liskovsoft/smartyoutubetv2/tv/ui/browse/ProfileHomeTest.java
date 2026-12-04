@@ -52,7 +52,8 @@ public class ProfileHomeTest {
         assertFalse(prefs.allowsAdultResult(beforeSwitch));
     }
 
-    @Test public void bothProfilesUseBrowseFragmentAndHistoryChangesAtSectionEntry() {
+    @Test @Config(shadows = RecordingBrowse.class)
+    public void bothProfilesUseBrowseFragmentAndHistoryChangesAtSectionEntry() {
         AppPrefs prefs = AppPrefs.instance(RuntimeEnvironment.application);
         String adult = prefs.createLocalProfile("Adult");
         String child = prefs.createLocalChildProfile("Child");
@@ -75,22 +76,25 @@ public class ProfileHomeTest {
     private java.util.List<Video> historyAtSectionEntry(BrowseActivity activity) {
         com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter presenter =
                 com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.instance(activity);
-        java.util.List<Video> result = new java.util.ArrayList<>();
-        java.util.concurrent.atomic.AtomicBoolean updated = new java.util.concurrent.atomic.AtomicBoolean();
-        Class<?> type = com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView.class;
-        presenter.setView((com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView)
-                java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class[]{type}, (proxy, method, args) -> {
-                    if (method.getName().equals("updateSection") &&
-                            args[0] instanceof com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup) {
-                        updated.set(true);
-                        result.addAll(((com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup) args[0]).getVideos());
-                    }
-                    return method.getReturnType() == boolean.class ? false : null;
-                }));
+        RecordingBrowse.delivered = null;
         presenter.updateSections();
         presenter.onSectionFocused(com.liskovsoft.mediaserviceinterfaces.data.MediaGroup.TYPE_HISTORY);
-        assertTrue("History section delivered a row", updated.get());
-        return result;
+        assertNotNull("History section delivered to the actual browse fragment", RecordingBrowse.delivered);
+        return RecordingBrowse.delivered;
+    }
+
+    @org.robolectric.annotation.Implements(BrowseFragment.class)
+    public static class RecordingBrowse {
+        static java.util.List<Video> delivered;
+        @org.robolectric.annotation.RealObject BrowseFragment fragment;
+
+        @org.robolectric.annotation.Implementation
+        protected void updateSection(com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
+            delivered = new java.util.ArrayList<>(group.getVideos());
+            org.robolectric.shadow.api.Shadow.directlyOn(fragment, BrowseFragment.class, "updateSection",
+                    org.robolectric.util.ReflectionHelpers.ClassParameter.from(
+                            com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup.class, group));
+        }
     }
 
     @Test public void externalPlaybackIntentGoesToChildHomeWithoutForwardingVideo() {
