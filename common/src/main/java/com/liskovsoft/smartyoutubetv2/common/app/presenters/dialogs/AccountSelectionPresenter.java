@@ -110,22 +110,73 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         return "tr".equals(context.getResources().getConfiguration().locale.getLanguage()) ? tr : en;
     }
 
+    private String childAgeLabel(Context context, int group) {
+        return group == 6 ? profileLabel(context, "6–8 yaş", "Ages 6–8")
+                : group == 9 ? profileLabel(context, "9–12 yaş", "Ages 9–12")
+                : profileLabel(context, "Yaş seçilmedi", "Age not selected");
+    }
+
     private void createChildProfileDraft(android.app.Activity activity) {
+        android.widget.LinearLayout form = new android.widget.LinearLayout(activity);
+        form.setOrientation(android.widget.LinearLayout.VERTICAL);
+        form.setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8));
         android.widget.EditText input = new android.widget.EditText(activity);
         input.setSingleLine(true);
+        input.setHint(profileLabel(activity, "Profil adı", "Profile name"));
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
-        new android.app.AlertDialog.Builder(activity)
+        form.addView(input);
+        android.widget.RadioGroup age = new android.widget.RadioGroup(activity);
+        age.setOrientation(android.widget.RadioGroup.VERTICAL);
+        for (int group : new int[]{6, 9}) {
+            android.widget.RadioButton option = new android.widget.RadioButton(activity);
+            option.setId(group);
+            option.setText(childAgeLabel(activity, group));
+            age.addView(option);
+        }
+        form.addView(age);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(activity)
                 .setTitle(profileLabel(activity, "Çocuk profili oluştur", "Create child profile"))
-                .setMessage(profileLabel(activity, "Bu profil taslak olarak kaydedilir. Ebeveyn PIN ve içerik güvenliği tamamlanana kadar izleme kapalıdır.", "This profile is saved as a draft. Playback remains disabled until parental PIN and content safety are ready."))
-                .setView(input)
+                .setMessage(profileLabel(activity, "PIN gerekmez. İçerik denetimleri tamamlanana kadar profil taslak olarak kalır.", "No PIN required. Profile remains a draft until content checks are ready."))
+                .setView(form)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> instance(activity).show(true))
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String id = AppPrefs.instance(activity).createLocalChildProfile(input.getText().toString().trim());
-                    if (id == null) {
-                        android.widget.Toast.makeText(activity, profileLabel(activity, "Profil kaydedilemedi.", "Profile could not be saved."), android.widget.Toast.LENGTH_LONG).show();
-                    }
+                .setPositiveButton(android.R.string.ok, null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int group = age.getCheckedRadioButtonId();
+            if (group != 6 && group != 9) {
+                android.widget.Toast.makeText(activity, profileLabel(activity, "Yaş grubunu seçin.", "Choose an age group."), android.widget.Toast.LENGTH_SHORT).show();
+                age.requestFocus();
+                return;
+            }
+            AppPrefs prefs = AppPrefs.instance(activity);
+            String id = prefs.createLocalChildProfile(input.getText().toString().trim());
+            if (id == null) {
+                input.setError(profileLabel(activity, "Profil adı veya profil sınırını kontrol edin.", "Check profile name or profile limit."));
+                return;
+            }
+            if (!prefs.setChildAgeGroup(id, group)) {
+                prefs.removeLocalProfile(id);
+                android.widget.Toast.makeText(activity, profileLabel(activity, "Yaş grubu kaydedilemedi.", "Age group could not be saved."), android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            dialog.dismiss();
+            instance(activity).show(true);
+        }));
+        dialog.show();
+    }
+
+    private void editChildAge(android.app.Activity activity, String id, String name) {
+        AppPrefs prefs = AppPrefs.instance(activity);
+        String[] items = {childAgeLabel(activity, 6), childAgeLabel(activity, 9)};
+        int current = prefs.getChildAgeGroup(id);
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(name)
+                .setSingleChoiceItems(items, current == 6 ? 0 : current == 9 ? 1 : -1, (d, which) -> {
+                    prefs.setChildAgeGroup(id, which == 0 ? 6 : 9);
+                    d.dismiss();
                     instance(activity).show(true);
-                }).show();
+                })
+                .setNeutralButton(profileLabel(activity, "Ad / Sil", "Name / Delete"), (d, w) -> editLocalProfile(activity, id, name))
+                .setNegativeButton(android.R.string.cancel, (d, w) -> instance(activity).show(true)).show();
     }
 
     private void editLocalProfile(android.app.Activity activity, String id, String name) {
@@ -274,7 +325,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         for (java.util.Map.Entry<String, String> profile : prefs.getLocalProfiles().entrySet()) {
             String id = profile.getKey();
             boolean child = prefs.isLocalChildProfile(id);
-            String label = child ? profile.getValue() + "\n" + profileLabel(activity, "Çocuk • Kilitli", "Child • Locked") : profile.getValue();
+            String label = child ? profile.getValue() + "\n" + childAgeLabel(activity, prefs.getChildAgeGroup(id)) + " • " + profileLabel(activity, "Taslak", "Draft") : profile.getValue();
             android.view.View local = addProfileCard(activity, row, label, null, !child && id.equals(activeLocal), () -> {
                 if (child) {
                     android.widget.Toast.makeText(activity, profileLabel(activity, "Çocuk profili henüz izlemeye açık değil.", "Child profile is not ready for playback."), android.widget.Toast.LENGTH_LONG).show();
@@ -288,7 +339,8 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             if (id.equals(activeLocal)) selected = local;
             local.setOnLongClickListener(v -> {
                 dialog.dismiss();
-                editLocalProfile(activity, id, profile.getValue());
+                if (child) editChildAge(activity, id, profile.getValue());
+                else editLocalProfile(activity, id, profile.getValue());
                 return true;
             });
         }
