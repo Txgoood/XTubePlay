@@ -116,6 +116,51 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 : profileLabel(context, "Yaş seçilmedi", "Age not selected");
     }
 
+    private Drawable childAvatar(Context context, int group) {
+        int size = dp(context, 96);
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+        canvas.scale(size / 100f, size / 100f);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setColor(group == 6 ? 0xff1565c0 : 0xff7b1fa2);
+        canvas.drawCircle(50, 50, 48, p);
+        p.setColor(0xfff8e47a);
+        canvas.drawCircle(20, 25, 3, p);
+        canvas.drawCircle(78, 28, 4, p);
+        canvas.drawCircle(76, 77, 3, p);
+        android.graphics.Path shape = new android.graphics.Path();
+        if (group == 6) {
+            p.setColor(0xffff7043);
+            canvas.drawCircle(50, 76, 10, p);
+            p.setColor(0xfff4f7ff);
+            shape.moveTo(50, 12); shape.quadTo(76, 37, 64, 68);
+            shape.lineTo(36, 68); shape.quadTo(24, 37, 50, 12); shape.close();
+            canvas.drawPath(shape, p);
+            p.setColor(0xff29b6f6);
+            canvas.drawCircle(50, 42, 10, p);
+            p.setColor(0xffffca28);
+            canvas.drawCircle(50, 82, 5, p);
+        } else {
+            for (int i = 0; i < 10; i++) {
+                double angle = -Math.PI / 2 + i * Math.PI / 5;
+                float radius = i % 2 == 0 ? 35 : 16;
+                float x = 50 + radius * (float)Math.cos(angle);
+                float y = 50 + radius * (float)Math.sin(angle);
+                if (i == 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+            }
+            shape.close();
+            p.setColor(0xffffd54f);
+            canvas.drawPath(shape, p);
+            p.setColor(0xff573451);
+            canvas.drawCircle(43, 47, 3, p);
+            canvas.drawCircle(57, 47, 3, p);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(2.5f);
+            canvas.drawArc(43, 47, 57, 59, 0, 180, false, p);
+        }
+        return new android.graphics.drawable.BitmapDrawable(context.getResources(), bitmap);
+    }
+
     private void showChildCategory(android.app.Activity activity, String id, String name, String category) {
         AppPrefs prefs = AppPrefs.instance(activity);
         if (!prefs.isLocalChildProfile(id) || !prefs.getLocalProfiles().containsKey(id)) return;
@@ -411,7 +456,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             String id = profile.getKey();
             boolean child = prefs.isLocalChildProfile(id);
             String label = child ? profile.getValue() + "\n" + childAgeLabel(activity, prefs.getChildAgeGroup(id)) + " • " + profileLabel(activity, "Çocuk", "Child") : profile.getValue();
-            android.view.View local = addProfileCard(activity, row, label, null, !child && id.equals(activeLocal), () -> {
+            android.view.View local = addProfileCard(activity, row, label, child ? childAvatar(activity, prefs.getChildAgeGroup(id)) : null, !child && id.equals(activeLocal), () -> {
                 if (child) {
                     dialog.dismiss();
                     showChildHome(activity, id, profile.getValue());
