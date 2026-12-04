@@ -161,15 +161,33 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         return new android.graphics.drawable.BitmapDrawable(context.getResources(), bitmap);
     }
 
-    private void showChildCategory(android.app.Activity activity, String id, String name, String category) {
+    private String[] childTopics(Context context, int group, int category) {
+        if (group == 6) {
+            if (category == 0) return new String[]{profileLabel(context, "Hayvanlar ve dostluk", "Animals and friendship"), profileLabel(context, "Masallar", "Stories")};
+            if (category == 1) return new String[]{profileLabel(context, "Çocuk şarkıları", "Children's songs"), profileLabel(context, "Ritim ve hareket", "Rhythm and movement")};
+            if (category == 2) return new String[]{profileLabel(context, "Sayılar ve harfler", "Numbers and letters"), profileLabel(context, "Doğa", "Nature")};
+        }
+        if (group == 9) {
+            if (category == 0) return new String[]{profileLabel(context, "Uzay", "Space"), profileLabel(context, "Doğa ve deneyler", "Nature and experiments")};
+            if (category == 1) return new String[]{profileLabel(context, "Matematik", "Mathematics"), profileLabel(context, "Sanat ve el işleri", "Arts and crafts")};
+            if (category == 2) return new String[]{profileLabel(context, "Macera ve dostluk", "Adventure and friendship"), profileLabel(context, "Hikâyeler", "Stories")};
+        }
+        return new String[0];
+    }
+
+    private void showChildCategory(android.app.Activity activity, String id, String name, String category, int index) {
         AppPrefs prefs = AppPrefs.instance(activity);
         if (!prefs.isLocalChildProfile(id) || !prefs.getLocalProfiles().containsKey(id)) return;
+        int group = prefs.getChildAgeGroup(id);
+        String[] topics = childTopics(activity, group, index);
         android.app.AlertDialog catalog = new android.app.AlertDialog.Builder(activity)
-                .setTitle(category + " • " + childAgeLabel(activity, prefs.getChildAgeGroup(id)))
-                .setMessage(profileLabel(activity,
-                        "Bu yaş grubunda henüz tek tek doğrulanmış video bulunmuyor. Normal YouTube önerileri bu listeye eklenmez.",
-                        "No individually reviewed videos are available for this age group yet. Regular YouTube recommendations are excluded."))
-                .setPositiveButton(android.R.string.ok, (d, w) -> {})
+                .setTitle(category + " • " + childAgeLabel(activity, group))
+                .setItems(topics, (d, which) -> new android.app.AlertDialog.Builder(activity)
+                        .setTitle(topics[which])
+                        .setMessage(profileLabel(activity, "Bu konu için henüz doğrulanmış video yok. Oynatma açılmadı.", "No reviewed videos for this topic yet. Playback is disabled."))
+                        .setPositiveButton(android.R.string.ok, (dd, ww) -> showChildCategory(activity, id, name, category, index))
+                        .show())
+                .setNegativeButton(android.R.string.cancel, (d, w) -> {})
                 .create();
         catalog.show();
     }
@@ -205,12 +223,14 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         root.addView(row);
-        for (String category : categories) {
+        for (int categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) {
+            final int index = categoryIndex;
+            String category = categories[index];
             android.widget.Button card = new android.widget.Button(activity);
             card.setText(category + "\n" + profileLabel(activity, "0 video", "0 videos"));
             card.setAllCaps(false);
             card.setFocusable(true);
-            card.setOnClickListener(v -> showChildCategory(activity, id, name, category));
+            card.setOnClickListener(v -> showChildCategory(activity, id, name, category, index));
             card.setTextColor(0xffffffff);
             card.setTextSize(18);
             card.setGravity(android.view.Gravity.CENTER);
