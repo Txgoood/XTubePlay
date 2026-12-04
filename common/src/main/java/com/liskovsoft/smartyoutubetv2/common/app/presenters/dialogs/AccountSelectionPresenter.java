@@ -140,6 +140,64 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         builder.show();
     }
 
+    private void inspectLinkedProfiles(android.app.Activity activity) {
+        if (!mSignInService.isSigned() || mSignInService.getSelectedAccount() == null) {
+            new android.app.AlertDialog.Builder(activity)
+                    .setTitle("YouTube Kids")
+                    .setMessage(profileLabel(activity, "Önce ebeveyn Google hesabını seçin.", "Select the parent Google account first."))
+                    .setPositiveButton(android.R.string.ok, (d, w) -> instance(activity).show(true)).show();
+            return;
+        }
+        Account initialAccount = mSignInService.getSelectedAccount();
+        android.app.ProgressDialog progress = new android.app.ProgressDialog(activity);
+        progress.setMessage(profileLabel(activity, "Bağlı profiller kontrol ediliyor…", "Checking linked profiles…"));
+        progress.setCancelable(true);
+        progress.show();
+        java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean(false);
+        progress.setOnCancelListener(d -> cancelled.set(true));
+        new Thread(() -> {
+            String result;
+            try {
+                com.liskovsoft.youtubeapi.auth.V2.AuthApi api =
+                        com.liskovsoft.googlecommon.common.helpers.RetrofitHelper.create(com.liskovsoft.youtubeapi.auth.V2.AuthApi.class);
+                String query = com.liskovsoft.youtubeapi.auth.V2.AuthApiHelper.getAccountsListQuery()
+                        .replace("\"returnPersonaAccounts\":false", "\"returnPersonaAccounts\":true");
+                if (!query.contains("\"returnPersonaAccounts\":true")) throw new IllegalStateException();
+                com.liskovsoft.googlecommon.common.models.auth.info.AccountsList response =
+                        com.liskovsoft.googlecommon.common.helpers.RetrofitHelper.get(api.getAccountsList(query));
+                if (response == null || response.getAccounts() == null) {
+                    result = profileLabel(activity, "Profil listesi alınamadı.", "Profile list unavailable.");
+                } else {
+                    int total = 0;
+                    int disabled = 0;
+                    for (com.liskovsoft.googlecommon.common.models.auth.info.AccountInt item : response.getAccounts()) {
+                        if (item == null) continue;
+                        total++;
+                        if (item.isDisabled()) disabled++;
+                    }
+                    result = profileLabel(activity, "Dönen kimlik sayısı: ", "Returned identities: ") + total
+                            + "\n" + profileLabel(activity, "Devre dışı kimlikler: ", "Disabled identities: ") + disabled
+                            + "\n" + profileLabel(activity, "Kids türü ve ebeveyn denetimleri doğrulanmadı. Hiçbir yeni profil etkinleştirilmedi.", "Kids identity and parental controls are unverified. No new profile was activated.");
+                }
+            } catch (Exception e) {
+                result = profileLabel(activity, "Profil sorgusu başarısız. Mevcut oturum değişmedi.", "Profile query failed. Current session unchanged.");
+            }
+            final String message = result;
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed() || cancelled.get()) return;
+                progress.dismiss();
+                if (mSignInService.getSelectedAccount() != initialAccount) {
+                    instance(activity).show(true);
+                    return;
+                }
+                new android.app.AlertDialog.Builder(activity)
+                        .setTitle(profileLabel(activity, "Bağlı profil tanılama", "Linked profile diagnostics"))
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> instance(activity).show(true)).show();
+            });
+        }, "xtube-profile-diagnostics").start();
+    }
+
     private void openOfficialKids(android.app.Activity activity) {
         String[] packages = {"com.google.android.youtube.tvkids", "com.google.android.youtube.tv"};
         for (String packageName : packages) {
@@ -250,6 +308,13 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             openOfficialKids(activity);
         });
         root.addView(kids);
+        android.widget.Button inspect = new android.widget.Button(activity);
+        inspect.setText(profileLabel(activity, "Bağlı profilleri kontrol et", "Check linked profiles"));
+        inspect.setOnClickListener(v -> {
+            dialog.dismiss();
+            inspectLinkedProfiles(activity);
+        });
+        root.addView(inspect);
         dialog.setContentView(root);
         dialog.setOnDismissListener(d -> unhold());
         dialog.show();
