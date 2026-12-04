@@ -20,7 +20,17 @@ jobs:
           distribution: temurin
           cache: gradle
       - name: Test profile isolation and child entry points
-        run: bash gradlew --no-daemon :smarttubetv:testStbetaDebugUnitTest --tests '*ProfileHomeTest'
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/profile-tests.gradle" <<'GRADLE'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  executable = System.getenv("JAVA_HOME_11_X64") + "/bin/java"
+                  testLogging { exceptionFormat = "full" }
+              }
+          }
+          GRADLE
+          bash gradlew --no-daemon -I "$RUNNER_TEMP/profile-tests.gradle" :smarttubetv:testStbetaDebugUnitTest --tests '*ProfileHomeTest'
       - name: Build release APK
         run: |
           chmod +x gradlew
