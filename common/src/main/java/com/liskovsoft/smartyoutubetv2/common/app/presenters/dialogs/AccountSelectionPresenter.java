@@ -110,6 +110,24 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         return "tr".equals(context.getResources().getConfiguration().locale.getLanguage()) ? tr : en;
     }
 
+    private void createChildProfileDraft(android.app.Activity activity) {
+        android.widget.EditText input = new android.widget.EditText(activity);
+        input.setSingleLine(true);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(profileLabel(activity, "Çocuk profili oluştur", "Create child profile"))
+                .setMessage(profileLabel(activity, "Bu profil taslak olarak kaydedilir. Ebeveyn PIN ve içerik güvenliği tamamlanana kadar izleme kapalıdır.", "This profile is saved as a draft. Playback remains disabled until parental PIN and content safety are ready."))
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> instance(activity).show(true))
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String id = AppPrefs.instance(activity).createLocalChildProfile(input.getText().toString().trim());
+                    if (id == null) {
+                        android.widget.Toast.makeText(activity, profileLabel(activity, "Profil kaydedilemedi.", "Profile could not be saved."), android.widget.Toast.LENGTH_LONG).show();
+                    }
+                    instance(activity).show(true);
+                }).show();
+    }
+
     private void editLocalProfile(android.app.Activity activity, String id, String name) {
         AppPrefs prefs = AppPrefs.instance(activity);
         android.widget.EditText input = new android.widget.EditText(activity);
@@ -255,7 +273,13 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         android.view.View selected = null;
         for (java.util.Map.Entry<String, String> profile : prefs.getLocalProfiles().entrySet()) {
             String id = profile.getKey();
-            android.view.View local = addProfileCard(activity, row, profile.getValue(), null, id.equals(activeLocal), () -> {
+            boolean child = prefs.isLocalChildProfile(id);
+            String label = child ? profile.getValue() + "\n" + profileLabel(activity, "Çocuk • Kilitli", "Child • Locked") : profile.getValue();
+            android.view.View local = addProfileCard(activity, row, label, null, !child && id.equals(activeLocal), () -> {
+                if (child) {
+                    android.widget.Toast.makeText(activity, profileLabel(activity, "Çocuk profili henüz izlemeye açık değil.", "Child profile is not ready for playback."), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
                 dialog.dismiss();
                 mSignInService.selectAccount(null);
                 prefs.selectLocalProfile(id);
@@ -293,6 +317,11 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 activity.getResources().getDrawable(android.R.drawable.ic_input_add), false, () -> {
             dialog.dismiss();
             editLocalProfile(activity, null, "");
+        });
+        addProfileCard(activity, row, profileLabel(activity, "Çocuk profili ekle", "Add child profile"),
+                activity.getResources().getDrawable(android.R.drawable.ic_input_add), false, () -> {
+            dialog.dismiss();
+            createChildProfileDraft(activity);
         });
         android.widget.Button manage = new android.widget.Button(activity);
         manage.setText(profileLabel(activity, "Profilleri yönet", "Manage profiles"));
