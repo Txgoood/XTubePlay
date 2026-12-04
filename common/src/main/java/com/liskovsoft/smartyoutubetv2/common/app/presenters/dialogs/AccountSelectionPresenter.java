@@ -116,6 +116,64 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 : profileLabel(context, "Yaş seçilmedi", "Age not selected");
     }
 
+    private void showChildHome(android.app.Activity activity, String id, String name) {
+        AppPrefs prefs = AppPrefs.instance(activity);
+        int group = prefs.getChildAgeGroup(id);
+        if (!prefs.isLocalChildProfile(id) || !prefs.getLocalProfiles().containsKey(id)) {
+            instance(activity).show(true);
+            return;
+        }
+        android.app.Dialog home = new android.app.Dialog(activity);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding(dp(activity, 32), dp(activity, 24), dp(activity, 32), dp(activity, 24));
+        root.setBackgroundColor(0xff142b40);
+        android.widget.TextView title = new android.widget.TextView(activity);
+        title.setText(name + "  •  " + childAgeLabel(activity, group));
+        title.setTextColor(0xffffffff);
+        title.setTextSize(28);
+        root.addView(title);
+        android.widget.TextView notice = new android.widget.TextView(activity);
+        notice.setText(profileLabel(activity, "İçerik paketleri hazırlanıyor. Henüz doğrulanmış video yok.", "Content packs are being prepared. No verified videos yet."));
+        notice.setTextColor(0xffffffff);
+        notice.setTextSize(18);
+        notice.setPadding(0, dp(activity, 20), 0, dp(activity, 20));
+        root.addView(notice);
+        String[] categories = group == 6
+                ? new String[]{profileLabel(activity, "Çizgi film", "Cartoons"), profileLabel(activity, "Şarkılar", "Songs"), profileLabel(activity, "Öğreniyorum", "Learning")}
+                : group == 9
+                ? new String[]{profileLabel(activity, "Bilim", "Science"), profileLabel(activity, "Eğitim", "Education"), profileLabel(activity, "Çizgi film", "Cartoons")}
+                : new String[0];
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        root.addView(row);
+        for (String category : categories) {
+            android.widget.TextView card = new android.widget.TextView(activity);
+            card.setText(category + "\n" + profileLabel(activity, "Hazırlanıyor", "Coming soon"));
+            card.setTextColor(0xffffffff);
+            card.setTextSize(18);
+            card.setGravity(android.view.Gravity.CENTER);
+            card.setBackgroundColor(0xff284e83);
+            android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(0, dp(activity, 100), 1);
+            params.setMargins(dp(activity, 6), dp(activity, 8), dp(activity, 6), dp(activity, 8));
+            row.addView(card, params);
+        }
+        android.widget.Button back = new android.widget.Button(activity);
+        back.setText(profileLabel(activity, "Profil değiştir", "Switch profile"));
+        back.setOnClickListener(v -> home.dismiss());
+        root.addView(back);
+        home.setContentView(root);
+        home.setOnDismissListener(d -> {
+            if (!activity.isFinishing() && !activity.isDestroyed()) instance(activity).show(true);
+        });
+        home.show();
+        if (home.getWindow() != null) {
+            home.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            home.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels * 0.90f), -2);
+        }
+        back.requestFocus();
+    }
+
     private void createChildProfileDraft(android.app.Activity activity) {
         android.widget.LinearLayout form = new android.widget.LinearLayout(activity);
         form.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -325,10 +383,11 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         for (java.util.Map.Entry<String, String> profile : prefs.getLocalProfiles().entrySet()) {
             String id = profile.getKey();
             boolean child = prefs.isLocalChildProfile(id);
-            String label = child ? profile.getValue() + "\n" + childAgeLabel(activity, prefs.getChildAgeGroup(id)) + " • " + profileLabel(activity, "Taslak", "Draft") : profile.getValue();
+            String label = child ? profile.getValue() + "\n" + childAgeLabel(activity, prefs.getChildAgeGroup(id)) + " • " + profileLabel(activity, "Çocuk", "Child") : profile.getValue();
             android.view.View local = addProfileCard(activity, row, label, null, !child && id.equals(activeLocal), () -> {
                 if (child) {
-                    android.widget.Toast.makeText(activity, profileLabel(activity, "Çocuk profili henüz izlemeye açık değil.", "Child profile is not ready for playback."), android.widget.Toast.LENGTH_LONG).show();
+                    dialog.dismiss();
+                    showChildHome(activity, id, profile.getValue());
                     return;
                 }
                 dialog.dismiss();
