@@ -48,7 +48,7 @@ public class SearchableActivity extends Activity {
     }
 
     private String obtainVideoOrChannelUrl(int id) {
-        MediaItem video = VideoContentProvider.findVideoWithId(id);
+        MediaItem video = VideoContentProvider.findVideoWithId(this, id);
 
         if (video != null) {
             return video.getVideoId() != null ? ServiceHelper.videoIdToFullUrl(video.getVideoId()) : ServiceHelper.channelIdToFullUrl(video.getChannelId());

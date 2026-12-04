@@ -33,9 +33,12 @@ public class ProfileHomeTest {
         prefs.selectLocalProfile(first);
         assertEquals(1, prefs.localItems(first, false).size());
         assertTrue(prefs.follows(first, "channel"));
+        long beforeSwitch = prefs.captureRequestScope();
         assertTrue(prefs.setChildHomeProfile(child));
         assertTrue(prefs.localRecommendations(first).isEmpty());
         assertFalse(prefs.follows(first, "channel"));
+        assertTrue(prefs.setChildHomeProfile(""));
+        assertFalse(prefs.allowsAdultResult(beforeSwitch));
     }
 
     @Test public void externalPlaybackIntentGoesToChildHomeWithoutForwardingVideo() {

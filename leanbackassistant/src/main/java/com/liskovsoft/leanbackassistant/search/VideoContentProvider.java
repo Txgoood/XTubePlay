@@ -61,7 +61,7 @@ public class VideoContentProvider extends ContentProvider {
     private CompositeDisposable mDisposable;
     private SchedulerProvider mSchedulerProvider;
     private static List<MediaItem> sCachedMediaItems = new ArrayList<>();
-    private MediaGroup mSearch;
+    private static long sCacheScope = -1;
 
     @Override
     public boolean onCreate() {
@@ -119,74 +119,42 @@ public class VideoContentProvider extends ContentProvider {
         }
     }
 
-    public static MediaItem findVideoWithId(int id) {
-        if (sCachedMediaItems == null) {
-            return null;
+    public static synchronized MediaItem findVideoWithId(android.content.Context context, int id) {
+        if (!ProfileRequestScope.allowsAdultResult(context, sCacheScope)) return null;
+        for (MediaItem item : sCachedMediaItems) {
+            if (item != null && item.getId() == id) return item;
         }
-
-        for (MediaItem video : sCachedMediaItems) {
-            if (video != null && video.getId() == id) {
-                return video;
-            }
-        }
-
         return null;
     }
 
     private Cursor search(String query, int limit) {
-        MatrixCursor matrixCursor = new MatrixCursor(queryProjection);
-
         long scope = ProfileRequestScope.capture();
-        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return matrixCursor;
-        List<MediaGroup> searchRows = YouTubeServiceManager.instance().getContentService().getSearch(query);
-        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return matrixCursor;
-        mSearch = searchRows != null && !searchRows.isEmpty() ? searchRows.get(0) : null;
-
-        if (mSearch != null) {
-            List<MediaItem> mediaItems = mSearch.getMediaItems();
-
-            Log.d(TAG, "Search result received: " + mediaItems);
-
-            sCachedMediaItems.clear();
-
-            apply(matrixCursor, mediaItems, limit);
-        } else {
-            Log.e(TAG, "Search is empty");
-        }
-
-
-        return matrixCursor;
-    }
-
-    private void nextSearch(MatrixCursor cursor, int limit) {
-        mSearch = YouTubeServiceManager.instance().getContentService().continueGroup(mSearch);
-
-        if (mSearch != null) {
-            List<MediaItem> mediaItems = mSearch.getMediaItems();
-
-            Log.d(TAG, "Next search result received: " + mediaItems);
-
-            apply(cursor, mediaItems, limit);
-        } else {
-            Log.e(TAG, "Next search is empty");
-        }
-    }
-
-    private void apply(MatrixCursor matrixCursor, List<MediaItem> mediaItems, int limit) {
-        if (mediaItems != null) {
-            int idx = 0;
-
-            for (MediaItem mediaItem : mediaItems) {
-                matrixCursor.addRow(convertVideoIntoRow(mediaItem));
-                idx++;
+        MatrixCursor result = new MatrixCursor(queryProjection);
+        if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return result;
+        List<MediaGroup> rows = YouTubeServiceManager.instance().getContentService().getSearch(query);
+        MediaGroup group = rows == null || rows.isEmpty() ? null : rows.get(0);
+        List<MediaItem> matched = new ArrayList<>();
+        while (group != null && ProfileRequestScope.allowsAdultResult(getContext(), scope)) {
+            List<MediaItem> items = group.getMediaItems();
+            if (items == null || items.isEmpty()) break;
+            for (MediaItem item : items) {
+                if (item == null) continue;
+                matched.add(item);
+                result.addRow(convertVideoIntoRow(item));
+                if (matched.size() == limit) break;
             }
-
-            sCachedMediaItems.addAll(mediaItems);
-
-            if (idx < limit) {
-                nextSearch(matrixCursor, limit - idx);
-            }
+            if (matched.size() >= limit || !ProfileRequestScope.allowsAdultResult(getContext(), scope)) break;
+            group = YouTubeServiceManager.instance().getContentService().continueGroup(group);
         }
+        synchronized (VideoContentProvider.class) {
+            if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) {
+                result.close();
+                return new MatrixCursor(queryProjection);
+            }
+            sCacheScope = scope;
+            sCachedMediaItems = matched;
+        }
+        return result;
     }
 
     private SchedulerProvider getSchedulerProvider() {

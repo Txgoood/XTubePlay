@@ -103,6 +103,14 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     }
 
     // The child selection survives account refreshes and process recreation.
+    public long captureRequestScope() {
+        return ProfileRequestScope.capture();
+    }
+
+    public boolean allowsAdultResult(long scope) {
+        return ProfileRequestScope.allowsAdultResult(getContext(), scope);
+    }
+
     public String getChildHomeProfile() {
         return getString(ProfileRequestScope.CHILD_KEY, "");
     }
