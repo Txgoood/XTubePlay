@@ -116,7 +116,7 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
                 : profileLabel(context, "Yaş seçilmedi", "Age not selected");
     }
 
-    private Drawable childAvatar(Context context, int group) {
+    public Drawable childAvatar(Context context, int group) {
         int size = dp(context, 96);
         android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
         android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
@@ -159,123 +159,6 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             canvas.drawArc(43, 47, 57, 59, 0, 180, false, p);
         }
         return new android.graphics.drawable.BitmapDrawable(context.getResources(), bitmap);
-    }
-
-    private String[] childTopics(Context context, int group, int category) {
-        if (group == 6) {
-            if (category == 0) return new String[]{profileLabel(context, "Hayvanlar ve dostluk", "Animals and friendship"), profileLabel(context, "Masallar", "Stories")};
-            if (category == 1) return new String[]{profileLabel(context, "Çocuk şarkıları", "Children's songs"), profileLabel(context, "Ritim ve hareket", "Rhythm and movement")};
-            if (category == 2) return new String[]{profileLabel(context, "Sayılar ve harfler", "Numbers and letters"), profileLabel(context, "Doğa", "Nature")};
-        }
-        if (group == 9) {
-            if (category == 0) return new String[]{profileLabel(context, "Uzay", "Space"), profileLabel(context, "Doğa ve deneyler", "Nature and experiments")};
-            if (category == 1) return new String[]{profileLabel(context, "Matematik", "Mathematics"), profileLabel(context, "Sanat ve el işleri", "Arts and crafts")};
-            if (category == 2) return new String[]{profileLabel(context, "Macera ve dostluk", "Adventure and friendship"), profileLabel(context, "Hikâyeler", "Stories")};
-        }
-        return new String[0];
-    }
-
-    private void showChildCategory(android.app.Activity activity, String id, String name, String category, int index) {
-        AppPrefs prefs = AppPrefs.instance(activity);
-        if (!prefs.isLocalChildProfile(id) || !prefs.getLocalProfiles().containsKey(id)) return;
-        int group = prefs.getChildAgeGroup(id);
-        String[] topics = childTopics(activity, group, index);
-        android.app.AlertDialog catalog = new android.app.AlertDialog.Builder(activity)
-                .setTitle(category + " • " + childAgeLabel(activity, group))
-                .setItems(topics, (d, which) -> new android.app.AlertDialog.Builder(activity)
-                        .setTitle(topics[which])
-                        .setMessage(profileLabel(activity, "Bu konu için henüz doğrulanmış video yok. Oynatma açılmadı.", "No reviewed videos for this topic yet. Playback is disabled."))
-                        .setPositiveButton(android.R.string.ok, (dd, ww) -> showChildCategory(activity, id, name, category, index))
-                        .show())
-                .setNegativeButton(android.R.string.cancel, (d, w) -> {})
-                .create();
-        catalog.show();
-    }
-
-    public void showChildHome(android.app.Activity activity) {
-        String id = AppPrefs.instance(activity).getChildHomeProfile();
-        String storedName = AppPrefs.instance(activity).getLocalProfiles().get(id);
-        final String name = storedName != null ? storedName : profileLabel(activity, "Çocuk", "Child");
-        AppPrefs prefs = AppPrefs.instance(activity);
-        int group = prefs.getChildAgeGroup(id);
-        android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(dp(activity, 32), dp(activity, 24), dp(activity, 32), dp(activity, 24));
-        root.setBackgroundColor(0xff142b40);
-        android.widget.TextView title = new android.widget.TextView(activity);
-        title.setText(name + "  •  " + childAgeLabel(activity, group));
-        title.setTextColor(0xffffffff);
-        title.setTextSize(28);
-        root.addView(title);
-        android.widget.TextView notice = new android.widget.TextView(activity);
-        notice.setText(profileLabel(activity, "İçerik paketleri hazırlanıyor. Henüz doğrulanmış video yok.", "Content packs are being prepared. No verified videos yet."));
-        notice.setTextColor(0xffffffff);
-        notice.setTextSize(18);
-        notice.setPadding(0, dp(activity, 20), 0, dp(activity, 20));
-        root.addView(notice);
-        android.widget.LinearLayout navigation = new android.widget.LinearLayout(activity);
-        navigation.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        root.addView(navigation);
-        String[] labels = {
-                profileLabel(activity, "Geçmiş", "History"),
-                profileLabel(activity, "Takip edilen kanallar", "Followed channels"),
-                profileLabel(activity, "Öneriler", "Recommendations"),
-                profileLabel(activity, "Ara", "Search")
-        };
-        String[] empty = {
-                profileLabel(activity, "Bu profilde izlenen video yok.", "No videos watched in this profile."),
-                profileLabel(activity, "Bu profilde takip edilen kanal yok.", "No channels followed in this profile."),
-                profileLabel(activity, "Bu yaş grubu için doğrulanmış öneri yok.", "No reviewed recommendations for this age group."),
-                profileLabel(activity, "Bu yaş grubunun kataloğunda aranabilecek doğrulanmış video yok.", "There are no reviewed videos to search for this age group.")
-        };
-        for (int i = 0; i < labels.length; i++) {
-            android.widget.Button button = new android.widget.Button(activity);
-            button.setText(labels[i]);
-            final String message = empty[i];
-            button.setOnClickListener(v -> notice.setText(message));
-            navigation.addView(button);
-        }
-        String[] categories = group == 6
-                ? new String[]{profileLabel(activity, "Çizgi film", "Cartoons"), profileLabel(activity, "Şarkılar", "Songs"), profileLabel(activity, "Öğreniyorum", "Learning")}
-                : group == 9
-                ? new String[]{profileLabel(activity, "Bilim", "Science"), profileLabel(activity, "Eğitim", "Education"), profileLabel(activity, "Çizgi film", "Cartoons")}
-                : new String[0];
-        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
-        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        root.addView(row);
-        for (int categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) {
-            final int index = categoryIndex;
-            String category = categories[index];
-            android.widget.Button card = new android.widget.Button(activity);
-            card.setText(category + "\n" + profileLabel(activity, "0 video", "0 videos"));
-            card.setAllCaps(false);
-            card.setFocusable(true);
-            card.setOnClickListener(v -> showChildCategory(activity, id, name, category, index));
-            card.setTextColor(0xffffffff);
-            card.setTextSize(18);
-            card.setGravity(android.view.Gravity.CENTER);
-            android.graphics.drawable.GradientDrawable idle = new android.graphics.drawable.GradientDrawable();
-            idle.setColor(0xff284e83);
-            idle.setCornerRadius(dp(activity, 12));
-            android.graphics.drawable.GradientDrawable focus = new android.graphics.drawable.GradientDrawable();
-            focus.setColor(0xff3869a0);
-            focus.setCornerRadius(dp(activity, 12));
-            focus.setStroke(dp(activity, 3), 0xffffffff);
-            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_focused}, focus);
-            states.addState(new int[]{}, idle);
-            card.setBackground(states);
-            android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(0, dp(activity, 100), 1);
-            params.setMargins(dp(activity, 6), dp(activity, 8), dp(activity, 6), dp(activity, 8));
-            row.addView(card, params);
-        }
-        android.widget.Button back = new android.widget.Button(activity);
-        back.setText(profileLabel(activity, "Profil değiştir", "Switch profile"));
-        back.setOnClickListener(v -> instance(activity).show(true));
-        root.addView(back);
-        activity.setContentView(root);
-        if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();
-        else back.requestFocus();
     }
 
     private void createChildProfileDraft(android.app.Activity activity) {

@@ -287,6 +287,10 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void startSearch(String searchText, boolean isVoice, boolean startPlay) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(getContext()).getChildHomeProfile().isEmpty()) {
+            com.liskovsoft.sharedutils.helpers.MessageHelpers.showMessage(getContext(), R.string.child_catalog_unavailable);
+            return;
+        }
         long scope = ProfileRequestScope.capture();
         if (!ProfileRequestScope.allowsAdultResult(getContext(), scope)) return;
         mSearchText = searchText;

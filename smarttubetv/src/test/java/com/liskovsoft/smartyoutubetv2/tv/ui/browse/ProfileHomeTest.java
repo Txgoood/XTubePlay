@@ -52,41 +52,45 @@ public class ProfileHomeTest {
         assertFalse(prefs.allowsAdultResult(beforeSwitch));
     }
 
-    @Test @Config(qualifiers = "en-rUS-land")
-    public void childBrowseShowsAgeTopicsAndRemoteSearchStaysOnHome() {
+    @Test public void bothProfilesUseBrowseFragmentAndHistoryChangesAtSectionEntry() {
         AppPrefs prefs = AppPrefs.instance(RuntimeEnvironment.application);
-        String id = prefs.createLocalChildProfile("Child");
-        assertTrue(prefs.setChildAgeGroup(id, 6));
-        assertTrue(prefs.setChildHomeProfile(id));
-        BrowseActivity home = Robolectric.buildActivity(BrowseActivity.class).create().get();
-        android.view.View root = home.findViewById(android.R.id.content);
-        boolean turkish = "tr".equals(home.getResources().getConfiguration().locale.getLanguage());
-        assertEquals(6, prefs.getChildAgeGroup(id));
-        assertEquals(id, prefs.getChildHomeProfile());
-        assertNotNull("Age-specific category", findText(root, turkish ? "Çizgi film" : "Cartoons"));
-        assertNull(findText(root, turkish ? "Bilim" : "Science"));
-        assertNull(home.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.main_frame));
-        assertTrue(findText(root, turkish ? "Ara" : "Search").performClick());
-        assertNotNull(findText(root, turkish ? "Bu yaş grubunun kataloğunda" : "There are no reviewed videos to search for this age group."));
-        assertTrue(home.onSearchRequested());
-        assertNull(shadowOf(home).getNextStartedActivity());
-        assertTrue(findText(root, turkish ? "Geçmiş" : "History").performClick());
-        assertNotNull(findText(root, turkish ? "Bu profilde izlenen video yok." : "No videos watched in this profile."));
+        String adult = prefs.createLocalProfile("Adult");
+        String child = prefs.createLocalChildProfile("Child");
+        prefs.selectLocalProfile(adult);
+        prefs.updateLocalItem(adult, Video.from("adult-video"), false, true);
+        BrowseActivity adultHome = Robolectric.buildActivity(BrowseActivity.class).create().get();
+        assertTrue(adultHome.getSupportFragmentManager().findFragmentById(
+                com.liskovsoft.smartyoutubetv2.tv.R.id.main_frame) instanceof BrowseFragment);
+        assertEquals("adult-video", historyAtSectionEntry(adultHome).get(0).videoId);
+        assertTrue(prefs.setChildHomeProfile(child));
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.unhold();
+        BrowseActivity childHome = Robolectric.buildActivity(BrowseActivity.class).create().get();
+        assertTrue(childHome.getSupportFragmentManager().findFragmentById(
+                com.liskovsoft.smartyoutubetv2.tv.R.id.main_frame) instanceof BrowseFragment);
+        assertTrue(historyAtSectionEntry(childHome).isEmpty());
+        assertTrue(childHome.onSearchRequested());
+        assertNull(shadowOf(childHome).getNextStartedActivity());
     }
 
-    private android.widget.TextView findText(android.view.View view, String text) {
-        if (view instanceof android.widget.TextView &&
-                ((android.widget.TextView) view).getText().toString().startsWith(text)) {
-            return (android.widget.TextView) view;
-        }
-        if (view instanceof android.view.ViewGroup) {
-            android.view.ViewGroup group = (android.view.ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                android.widget.TextView match = findText(group.getChildAt(i), text);
-                if (match != null) return match;
-            }
-        }
-        return null;
+    private java.util.List<Video> historyAtSectionEntry(BrowseActivity activity) {
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter presenter =
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.instance(activity);
+        java.util.List<Video> result = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicBoolean updated = new java.util.concurrent.atomic.AtomicBoolean();
+        Class<?> type = com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView.class;
+        presenter.setView((com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView)
+                java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class[]{type}, (proxy, method, args) -> {
+                    if (method.getName().equals("updateSection") &&
+                            args[0] instanceof com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup) {
+                        updated.set(true);
+                        result.addAll(((com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup) args[0]).getVideos());
+                    }
+                    return method.getReturnType() == boolean.class ? false : null;
+                }));
+        presenter.updateSections();
+        presenter.onSectionFocused(com.liskovsoft.mediaserviceinterfaces.data.MediaGroup.TYPE_HISTORY);
+        assertTrue("History section delivered a row", updated.get());
+        return result;
     }
 
     @Test public void externalPlaybackIntentGoesToChildHomeWithoutForwardingVideo() {

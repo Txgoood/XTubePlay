@@ -147,6 +147,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void refreshIfNeeded() {
+        if (isChildHome()) return;
         if (getView() == null || !isHomeSection() || mLastUpdateTimeMs == -1 || System.currentTimeMillis() - mLastUpdateTimeMs < 3 * 60 * 60 * 1_000) {
             return;
         }
@@ -155,6 +156,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void saveSelectedItems() {
+        if (isChildHome()) return;
         // Fix position reset when jumping between sections
         if (mCurrentVideo != null && mCurrentVideo.getPositionInsideGroup() == 0 && (System.currentTimeMillis() - mCurrentVideo.timestamp) < 10_000) {
             return;
@@ -167,6 +169,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void restoreSelectedItems() {
+        if (isChildHome()) return;
         if (getView() == null) {
             return;
         }
@@ -177,9 +180,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
     }
 
+    private boolean isChildHome() {
+        return !AppPrefs.instance(getContext()).getChildHomeProfile().isEmpty();
+    }
+
     private void initSectionMappings() {
         initSectionMapping();
 
+        if (isChildHome()) return;
         initRowAndGridMapping();
 
         initSettingsGridMapping();
@@ -295,6 +303,22 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        if (isChildHome()) {
+            disposeActions();
+            mErrorSections.clear();
+            mSections.clear();
+            getView().removeAllSections();
+            for (int id : new int[] { MediaGroup.TYPE_HOME, MediaGroup.TYPE_HISTORY,
+                    MediaGroup.TYPE_CHANNEL_UPLOADS, MediaGroup.TYPE_SUBSCRIPTIONS }) {
+                BrowseSection section = mSectionsMapping.get(id);
+                section.setType(BrowseSection.TYPE_GRID);
+                mSections.add(section);
+                getView().addSection(mSections.size() - 1, section);
+            }
+            mBootSectionIndex = 0;
+            getView().selectSection(0, false);
+            return;
+        }
         initPinnedData();
 
         refreshSections();
@@ -419,6 +443,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onVideoItemSelected(Video item) {
+        if (isChildHome()) return;
         if (getView() == null) {
             return;
         }
@@ -436,6 +461,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onVideoItemClicked(Video item) {
+        if (isChildHome()) return;
         if (getContext() == null) {
             return;
         }
@@ -454,6 +480,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onVideoItemLongClicked(Video item) {
+        if (isChildHome()) return;
         if (getContext() == null) {
             return;
         }
@@ -485,6 +512,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onScrollEnd(Video item) {
+        if (isChildHome()) return;
         if (item == null) {
             Log.e(TAG, "Can't scroll. Video is null.");
             return;
@@ -506,6 +534,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionLongPressed(int sectionId) {
+        if (isChildHome()) return;
         SectionMenuPresenter.instance(getContext()).showMenu(findSectionById(sectionId));
     }
 
@@ -567,6 +596,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void pinItem(Video item) {
+        if (isChildHome()) return;
         if (getView() == null) {
             return;
         }
@@ -587,6 +617,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void pinItem(String title, int resId, ErrorFragmentData data) {
+        if (isChildHome()) return;
         if (getView() == null) {
             return;
         }
@@ -651,7 +682,17 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void updateSection(BrowseSection section) {
         AppPrefs prefs = AppPrefs.instance(getContext());
-        if (!prefs.getChildHomeProfile().isEmpty()) return;
+        if (isChildHome()) {
+            updateLocalGrid(section, Collections::emptyList);
+            getView().showError(new ErrorFragmentData() {
+                public void onAction() {}
+                public String getActionText() { return null; }
+                public String getMessage() {
+                    return getContext().getString(R.string.child_catalog_unavailable);
+                }
+            });
+            return;
+        }
         String local = prefs.getActiveLocalProfile();
         if (prefs.isActiveAdultLocal(local)) {
             int id = section.getId();
@@ -1143,6 +1184,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         int sectionIndex = findSectionIndex(sectionId);
 
+        if (sectionIndex == -1 && isChildHome()) return;
         if (sectionIndex == -1) {
             enableSection(sectionId, true);
             sectionIndex = findSectionIndex(sectionId);

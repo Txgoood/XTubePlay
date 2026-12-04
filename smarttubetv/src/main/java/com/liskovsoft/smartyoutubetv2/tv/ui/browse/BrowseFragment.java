@@ -110,6 +110,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBrowsePresenter.onViewInitialized();
 
         // Restore state after crash
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(getContext()).getChildHomeProfile().isEmpty()) return;
         mCrashRestorer.restoreHeader((idx, video) -> {
             selectSection(idx, true);
             selectSectionItem(video);

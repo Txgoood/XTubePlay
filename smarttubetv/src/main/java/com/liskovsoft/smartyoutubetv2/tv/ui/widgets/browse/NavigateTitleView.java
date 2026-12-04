@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
@@ -197,7 +198,11 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mAccountView = findViewById(R.id.account_orb);
         mAccountView.setOnOrbClickedListener(v -> AccountSelectionPresenter.instance(getContext()).show(true));
         mAccountView.setOnOrbLongClickedListener(v -> {
-            AccountSettingsPresenter.instance(getContext()).show();
+            if (!AppPrefs.instance(getContext()).getChildHomeProfile().isEmpty()) {
+                AccountSelectionPresenter.instance(getContext()).show(true);
+            } else {
+                AccountSettingsPresenter.instance(getContext()).show();
+            }
             return true;
         });
         TooltipCompatHandler.setTooltipText(mAccountView, getContext().getString(R.string.settings_accounts));
@@ -227,7 +232,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         MainUIData mainUIData = MainUIData.instance(getContext());
 
         mIsSearchOrbEnabled = !mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_SEARCH);
-        mIsAccountViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS);
+        mIsAccountViewEnabled = !AppPrefs.instance(getContext()).getChildHomeProfile().isEmpty() || mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS);
         mIsLanguageViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_CHANGE_LANGUAGE);
         mIsGlobalClockEnabled = GeneralData.instance(getContext()).isGlobalClockEnabled();
 
@@ -283,6 +288,13 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             return;
         }
 
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        String child = prefs.getChildHomeProfile();
+        if (!child.isEmpty()) {
+            mAccountView.setOrbIcon(AccountSelectionPresenter.instance(getContext()).childAvatar(getContext(), prefs.getChildAgeGroup(child)));
+            TooltipCompatHandler.setTooltipText(mAccountView, prefs.getLocalProfiles().get(child));
+            return;
+        }
         Account current = MediaServiceManager.instance().getSelectedAccount();
 
         if (current != null && current.getAvatarImageUrl() != null) {

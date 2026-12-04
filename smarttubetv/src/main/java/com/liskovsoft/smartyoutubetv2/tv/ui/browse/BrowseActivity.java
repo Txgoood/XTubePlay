@@ -14,10 +14,6 @@ public class BrowseActivity extends LeanbackActivity {
     public void onCreate(Bundle savedInstanceState) {
         boolean child = !com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(this).getChildHomeProfile().isEmpty();
         super.onCreate(child ? null : savedInstanceState);
-        if (child) {
-            com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter.instance(this).showChildHome(this);
-            return;
-        }
         try {
             setContentView(R.layout.fragment_main);
         } catch (NoClassDefFoundError e) {
