@@ -41,6 +41,7 @@ public abstract class LeanbackActivity extends MotherActivity {
 
     @Override
     public boolean onSearchRequested() {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(this).getChildHomeProfile().isEmpty()) return true;
         SearchPresenter.instance(this).startSearch(null);
         return true;
     }
@@ -50,6 +51,9 @@ public abstract class LeanbackActivity extends MotherActivity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         Log.d(TAG, event);
 
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(this).getChildHomeProfile().isEmpty()) {
+            return super.dispatchKeyEvent(event);
+        }
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);
         return newEvent == null || super.dispatchKeyEvent(newEvent);
     }

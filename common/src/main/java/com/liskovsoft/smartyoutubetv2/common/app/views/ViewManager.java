@@ -6,6 +6,7 @@ import android.app.Fragment;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.Lifecycle;
@@ -404,6 +405,11 @@ public class ViewManager {
      */
     private void safeStartActivityInt(Context context, Intent intent) {
         try {
+            if (!AppPrefs.instance(context).getChildHomeProfile().isEmpty()) {
+                Class<?> browse = mViewMapping.get(BrowseView.class);
+                if (browse == null) return;
+                intent = new Intent(context, browse).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            }
             context.startActivity(intent);
         } catch (IllegalArgumentException | ActivityNotFoundException | IndexOutOfBoundsException | NullPointerException | SecurityException e) {
             // NPE: Attempt to write to field 'boolean com.android.server.am.ActivityStack.mConfigWillChange' on a null object reference

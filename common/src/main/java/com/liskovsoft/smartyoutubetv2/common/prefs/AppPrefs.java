@@ -98,6 +98,17 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         return true;
     }
 
+    // The child selection survives account refreshes and process recreation.
+    public String getChildHomeProfile() {
+        return getString("xtube_child_home_profile", "");
+    }
+
+    public boolean setChildHomeProfile(String id) {
+        if (!id.isEmpty() && (!isLocalChildProfile(id) || !getLocalProfiles().containsKey(id))) return false;
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(getContext())
+                .edit().putString("xtube_child_home_profile", id).commit();
+    }
+
     public String getActiveLocalProfile() {
         String id = getString(LOCAL_ACTIVE, "");
         return getLocalProfiles().containsKey(id) ? id : "";

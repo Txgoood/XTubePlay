@@ -15,6 +15,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        if (routeChildHome()) return;
         mNewIntent = getIntent();
 
         mPresenter = SplashPresenter.instance(this);
@@ -28,6 +29,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
 
+        if (routeChildHome()) return;
         mNewIntent = intent;
 
         mPresenter.onViewInitialized();
@@ -36,7 +38,15 @@ public class SplashActivity extends MotherActivity implements SplashView {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        mPresenter.onViewDestroyed();
+        if (mPresenter != null) mPresenter.onViewDestroyed();
+    }
+
+    private boolean routeChildHome() {
+        if (com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.instance(this).getChildHomeProfile().isEmpty()) return false;
+        startActivity(new Intent(this, com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        finish();
+        return true;
     }
 
     @Override

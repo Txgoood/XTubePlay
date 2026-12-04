@@ -192,14 +192,12 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         catalog.show();
     }
 
-    private void showChildHome(android.app.Activity activity, String id, String name) {
+    public void showChildHome(android.app.Activity activity) {
+        String id = AppPrefs.instance(activity).getChildHomeProfile();
+        String name = AppPrefs.instance(activity).getLocalProfiles().get(id);
+        if (name == null) name = profileLabel(activity, "Çocuk", "Child");
         AppPrefs prefs = AppPrefs.instance(activity);
         int group = prefs.getChildAgeGroup(id);
-        if (!prefs.isLocalChildProfile(id) || !prefs.getLocalProfiles().containsKey(id)) {
-            instance(activity).show(true);
-            return;
-        }
-        android.app.Dialog home = new android.app.Dialog(activity);
         android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         root.setPadding(dp(activity, 32), dp(activity, 24), dp(activity, 32), dp(activity, 24));
@@ -251,17 +249,9 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
         }
         android.widget.Button back = new android.widget.Button(activity);
         back.setText(profileLabel(activity, "Profil değiştir", "Switch profile"));
-        back.setOnClickListener(v -> home.dismiss());
+        back.setOnClickListener(v -> instance(activity).show(true));
         root.addView(back);
-        home.setContentView(root);
-        home.setOnDismissListener(d -> {
-            if (!activity.isFinishing() && !activity.isDestroyed()) instance(activity).show(true);
-        });
-        home.show();
-        if (home.getWindow() != null) {
-            home.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            home.getWindow().setLayout((int)(activity.getResources().getDisplayMetrics().widthPixels * 0.90f), -2);
-        }
+        activity.setContentView(root);
         if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();
         else back.requestFocus();
     }
@@ -476,15 +466,21 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             String id = profile.getKey();
             boolean child = prefs.isLocalChildProfile(id);
             String label = child ? profile.getValue() + "\n" + childAgeLabel(activity, prefs.getChildAgeGroup(id)) + " • " + profileLabel(activity, "Çocuk", "Child") : profile.getValue();
-            android.view.View local = addProfileCard(activity, row, label, child ? childAvatar(activity, prefs.getChildAgeGroup(id)) : null, !child && id.equals(activeLocal), () -> {
+            android.view.View local = addProfileCard(activity, row, label, child ? childAvatar(activity, prefs.getChildAgeGroup(id)) : null, id.equals(child ? prefs.getChildHomeProfile() : activeLocal) && (child || prefs.getChildHomeProfile().isEmpty()), () -> {
                 if (child) {
                     dialog.dismiss();
-                    showChildHome(activity, id, profile.getValue());
+                    if (prefs.setChildHomeProfile(id)) {
+                        activity.getWindow().getDecorView().setVisibility(android.view.View.INVISIBLE);
+                        Utils.restartTheApp(activity);
+                    }
                     return;
                 }
                 dialog.dismiss();
+                boolean leavingChild = !prefs.getChildHomeProfile().isEmpty();
+                if (leavingChild && !prefs.setChildHomeProfile("")) return;
                 mSignInService.selectAccount(null);
                 prefs.selectLocalProfile(id);
+                if (leavingChild) Utils.restartTheApp(activity);
                 Utils.updateChannels(activity);
             });
             if (id.equals(activeLocal)) selected = local;
@@ -645,8 +641,12 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     }
 
     public void selectAccount(Account account) {
-        AppPrefs.instance(getContext()).clearLocalProfile();
+        AppPrefs prefs = AppPrefs.instance(getContext());
+        boolean leavingChild = !prefs.getChildHomeProfile().isEmpty();
+        if (leavingChild && !prefs.setChildHomeProfile("")) return;
+        prefs.clearLocalProfile();
         mSignInService.selectAccount(account);
+        if (leavingChild) Utils.restartTheApp(getContext());
         Utils.updateChannels(getContext());
 
         // Account history might be turned off (common issue).
