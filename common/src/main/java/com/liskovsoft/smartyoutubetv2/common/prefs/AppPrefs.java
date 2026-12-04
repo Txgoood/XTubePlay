@@ -54,6 +54,20 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         putString(LOCAL_PROFILES, rows.toString());
     }
 
+    public boolean isLocalChildProfile(String id) {
+        return id != null && id.startsWith("child-");
+    }
+
+    public String createLocalChildProfile(String name) {
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 32) return null;
+        java.util.LinkedHashMap<String, String> profiles = getLocalProfiles();
+        if (profiles.size() >= 20) return null;
+        String id = "child-" + java.util.UUID.randomUUID().toString();
+        profiles.put(id, name.trim());
+        saveLocalProfiles(profiles);
+        return id;
+    }
+
     public String createLocalProfile(String name) {
         if (name == null || name.trim().isEmpty() || name.trim().length() > 32) return null;
         java.util.LinkedHashMap<String, String> profiles = getLocalProfiles();
@@ -78,7 +92,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     }
 
     public void selectLocalProfile(String id) {
-        if (!getLocalProfiles().containsKey(id)) return;
+        if (!getLocalProfiles().containsKey(id) || isLocalChildProfile(id)) return;
         putString(LOCAL_ACTIVE, id);
         onProfileChanged();
     }
